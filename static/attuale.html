@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Studio in corso</title>
+
+    <link rel="stylesheet" href="current.css" />
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<body>
+    <div class="container" x-data="studyTracker()" x-init="init()">
+        <h1>Studio in corso</h1>
+
+        <div class="info-bar">
+            <span x-text="currentDate"></span>
+            —
+            <span class="current-time" x-text="currentTime"></span>
+        </div>
+
+        <div class="info-bar">
+            <a href="index.html">
+                <button>Mostra indice</button>
+            </a>
+        </div>
+
+        <!-- Current Slot -->
+        <div class="slot-box current">
+            <template x-if="currentSlot">
+                <div>
+                    <div class="slot-label">Slot Attuale</div>
+
+                    <div class="slot-subject" x-text="currentSlot.materia"></div>
+
+                    <div class="slot-topic" x-text="currentSlot.argomento"></div>
+
+                    <div class="slot-time">
+                        <strong x-text="formatRange(currentSlot)"></strong>
+                    </div>
+
+                    <div class="time-remaining">
+                        Tempo rimanente:
+                        <strong x-text="remainingTime"></strong>
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="!currentSlot">
+                <div>
+                    <div class="slot-label">Slot Attuale</div>
+                    <div class="empty-slot">Nessuno slot in corso</div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Next Slot -->
+        <div class="slot-box next">
+            <template x-if="nextSlot">
+                <div>
+                    <div class="slot-label">Slot Successivo</div>
+
+                    <div class="slot-subject" x-text="nextSlot.materia"></div>
+
+                    <div class="slot-topic" x-text="nextSlot.argomento"></div>
+
+                    <div class="slot-time">
+                        <strong x-text="formatRange(nextSlot)"></strong>
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="!nextSlot">
+                <div>
+                    <div class="slot-label">Slot Successivo</div>
+                    <div class="empty-slot">Nessuno slot successivo</div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <script src="attuale.js"></script>
+</body>
+
+</html>
