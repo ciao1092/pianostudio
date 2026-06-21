@@ -20,6 +20,9 @@ function studyTracker() {
     async loadSchedule() {
       const response = await fetch("pianostudio.json");
       this.schedule = await response.json();
+      this.schedule.sort(
+        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+      );
     },
 
     update() {
