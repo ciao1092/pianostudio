@@ -122,17 +122,15 @@
 				this.currentTime = now.toLocaleTimeString("it-IT");
 			},
 			isCurrentSlot(slot) {
-				const now = new Date();
-
+				
 				const start = new Date(slot.startDateTime);
 				const end = new Date(slot.endDateTime);
 
-				return now >= start && now < end;
+				return this.now >= start && this.now < end;
 			},
 			isPastSlot(slot) {
-				const now = new Date();
 				const end = new Date(slot.endDateTime);
-				return now >= end;
+				return this.now >= end;
 			},
 		});
 	</script>
