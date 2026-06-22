@@ -1,3 +1,5 @@
+@import url('button.css');
+
 body {
 	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 	margin: 20px;
@@ -21,6 +23,7 @@ h1 {
 	margin-bottom: 10px;
 	font-size: 2em;
 }
+
 
 .info-bar {
 	text-align: center;
@@ -49,6 +52,13 @@ h1 {
 
 .slot-box.next {
 	background: #f9f9f9;
+}
+
+
+.slot-box.next2 {
+	background: #f9f9f9;
+	border-color: #ddd;
+	color: #888;
 }
 
 .slot-label {
@@ -87,6 +97,10 @@ h1 {
 	margin-top: 20px;
 	padding-top: 20px;
 	border-top: 1px solid rgba(0, 0, 0, 0.1);
+	color: #444;
+}
+
+.current .time-remaining {
 	color: #1976d2;
 }
 
@@ -96,4 +110,103 @@ h1 {
 	font-style: italic;
 	text-align: center;
 	padding: 20px;
+}
+
+.slot-box.pausa:not(.current) {
+	/* background-color: #eee;
+	border-color: #999;
+	color: #999 !important; */
+	opacity: 50%;
+}
+
+.slot-box.pausa.current {
+	background-color: #19d28e3e;
+	border-color: #0dad73;
+}
+
+.slot-box.pausa.current .time-remaining,
+.slot-box.pausa.current .slot-subject {
+	color: #0dad73;
+}
+
+@media (prefers-color-scheme: dark) {
+	body {
+		background-color: #121212;
+		color: #e0e0e0;
+	}
+
+	h1 {
+		color: #90caf9;
+	}
+
+	.info-bar {
+		color: #aaa;
+	}
+
+	.current-time {
+		color: #64b5f6;
+	}
+
+	.slot-box {
+		background: #1e1e1e;
+		border-color: #555;
+	}
+
+	.slot-box.current {
+		background: #132f46;
+		border-color: #64b5f6;
+	}
+
+	.slot-box.next {
+		background: #1a1a1a;
+	}
+
+	.slot-box.next2 {
+		background: #181818;
+		border-color: #333;
+		color: #888;
+	}
+
+	.slot-label {
+		color: #aaa;
+	}
+
+	.slot-subject {
+		color: #f5f5f5;
+	}
+
+	.slot-box.current .slot-subject {
+		color: #64b5f6;
+	}
+
+	.slot-topic {
+		color: #bbb;
+	}
+
+	.slot-time {
+		color: #aaa;
+	}
+
+	.time-remaining {
+		border-top-color: rgba(255, 255, 255, 0.1);
+		color: #ddd;
+	}
+
+	.current .time-remaining {
+		color: #64b5f6;
+	}
+
+	.empty-slot {
+		color: #777;
+	}
+
+	.slot-box.pausa.current {
+		background-color: #0d3b2b;
+		border-color: #0dad73;
+	}
+
+	.slot-box.pausa.current .time-remaining,
+	.slot-box.pausa.current .slot-subject {
+		color: #4ddc9a;
+	}
 }

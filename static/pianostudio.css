@@ -1,68 +1,203 @@
+@import url("date-picker.css");
+@import url('button.css');
+
 body {
-	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-	margin: 20px;
-	padding: 0;
-	background-color: white;
-	font-size: 0.95em;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin: 20px;
+    padding: 0;
+    background-color: white;
+    font-size: 0.95em;
 }
 
 h1 {
-	text-align: center;
-	color: #2c3e50;
-	margin-bottom: 10px;
-	font-size: 2em;
+    text-align: center;
+    color: #2c3e50;
+    margin-bottom: 10px;
+    font-size: 2em;
 }
 
 .info-bar {
-	text-align: center;
-	font-size: 1em;
-	color: #555;
-	margin-bottom: 20px;
+    text-align: center;
+    font-size: 1em;
+    color: #555;
+    margin-bottom: 20px;
 }
 
 .current-time {
-	font-weight: bold;
-	color: #1976d2;
+    font-weight: bold;
+    color: #1976d2;
 }
 
 button {
-	cursor: pointer;
+    cursor: pointer;
 }
 
+/* ---------- Modern Table Styling ---------- */
 table {
-	width: 100%;
-	border-collapse: collapse;
-	background-color: white;
+    width: 100%;
+    border-collapse: separate;
+    /* keep cell borders distinct */
+    border-spacing: 0;
+    /* remove default gaps */
+    /* background-color: #fff; */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    /* subtle depth */
 }
 
-th,
-td {
-	border: 1px solid #ccc;
-	padding: 10px;
-	text-align: left;
-	vertical-align: top;
-}
-
+/* Header */
 th {
-	background-color: #333;
-	color: white;
+    background-color: #333;
+    color: white;
+    font-weight: 600;
+    padding: 12px 16px;
+    text-align: left;
+    position: sticky;
+    /* keep header visible on scroll */
+    top: 0;
 }
 
-tr:nth-child(even) {
-	background-color: #f9f9f9;
+/* Body rows */
+td {
+    padding: 12px 16px;
+    /* background-color: #fff; */
+    transition: background-color 0.15s ease-in-out;
 }
 
+/* Alternating rows – lighter contrast */
+tbody tr:not(:hover):nth-child(even) td:not(.slot.current td) {
+    background-color: #f7fafc;
+}
+
+/* Hover effect */
+tbody tr:hover td {
+    background-color: #e8f0fe;
+    /* soft blue‑gray highlight */
+}
+
+/* Rounded corners for first/last cells */
+tr:first-child td:first-child {
+    border-top-left-radius: 8px;
+}
+
+tr:first-child td:last-child {
+    border-top-right-radius: 8px;
+}
+
+tr:last-child td:first-child {
+    border-bottom-left-radius: 8px;
+}
+
+tr:last-child td:last-child {
+    border-bottom-right-radius: 8px;
+}
+
+/* Remove the old border on the right‑most cell (keeps layout tidy) */
 tr td:last-child {
-	width: 0;
-	max-width: fit-content;
+    width: auto;
+    max-width: none;
 }
 
+/* Past / current slot colors – keep your custom classes */
 .slot.past {
-	background-color: #eee;
-	color: #888;
+    /* background-color: #eee; */
+    color: #888;
 }
 
 .slot.current {
-	background-color: #e3f2fd;
-	outline: #4db5ff solid;
+	background-color: #e4f4ff !important;
+	outline: 4px #4db5ff solid;
+}
+
+/* Optional: make the table responsive on small screens */
+@media (max-width: 600px) {
+
+    table,
+    thead,
+    tbody,
+    th,
+    td,
+    tr {
+        display: block;
+    }
+
+    thead {
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
+    }
+
+    tr {
+        margin-bottom: 1rem;
+    }
+
+    td {
+        padding-left: 50%;
+        position: relative;
+        text-align: right;
+    }
+
+    td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 45%;
+        padding-left: 12px;
+        font-weight: 600;
+        text-align: left;
+        color: #555;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+	body {
+		background-color: #121212;
+		color: #e0e0e0;
+	}
+
+	h1 {
+		color: #90caf9;
+	}
+
+	.info-bar {
+		color: #aaa;
+	}
+
+	.current-time {
+		color: #64b5f6;
+	}
+
+	table {
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+	}
+
+	th {
+		background-color: #222;
+		color: #eee;
+	}
+
+	td {
+		background-color: #181818;
+		color: #ddd;
+	}
+
+	tbody tr:not(:hover):nth-child(even) td:not(.slot.current td) {
+		background-color: #202020;
+	}
+
+	tbody tr:hover td {
+		background-color: #263238;
+	}
+
+	td::before {
+		color: #aaa;
+	}
+
+	.slot.past {
+		color: #777;
+	}
+
+	.slot.current {
+		background-color: #123047 !important;
+		outline-color: #64b5f6;
+	}
 }

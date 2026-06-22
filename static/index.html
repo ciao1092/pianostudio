@@ -1,139 +1,245 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 
 <head>
-	<meta charset="UTF-8" />
-	<title>Piano di studio</title>
-	<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-	<link rel="stylesheet" href="pianostudio.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Piano di studio</title>
+    <link rel="stylesheet" href="current.css" />
+    <link rel="stylesheet" href="day.css" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
-	<div class="container">
-		<div x-data="pianoStudio()" x-init="init()">
-			<h1>Piano di studio</h1>
+    <div class="container" x-data="studySchedule()" x-init="init()">
+        <h1>Piano di studio</h1>
 
-			<div class="info-bar">
-				<span x-text="currentDate"></span>
-				—
-				<span class="current-time" x-text="currentTime"></span>
-			</div>
+        <div class="info-bar">
+            <span x-text="currentDate"></span>
+            —
+            <span class="current-time" x-text="currentTime"></span>
+        </div>
 
-			<div class="info-bar">
-				<a href="attuale.html">
-					<button>Mostra attuale</button>
-				</a>
-			</div>
+        <!-- <div class="info-bar">
+            <a href="index.html">
+                <button>Mostra indice</button>
+            </a>
+        </div> -->
 
-			<table>
-				<thead>
-					<tr>
-						<th>Giorno</th>
-						<th>Orario</th>
-						<th>Materia</th>
-						<th>Argomento</th>
-						<th>Tempo rimanente</th>
-					</tr>
-				</thead>
-				<tbody>
-					<template x-for="(slot, index) in slots" :key="slot.id">
-						<tr :class="{
-						'current slot': isCurrentSlot(slot),
-						'past slot': isPastSlot(slot),
-						'slot': !isPastSlot(slot) && !isCurrentSlot(slot)
-					}">
-							<td x-text="
-							index === 0 || new Date(slot.startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' }) !== new Date(slots[index - 1].startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' })
-								? new Date(slot.startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace(/^./, c => c.toUpperCase())
-								: ''
-						"></td>
-							<td>
-								<span x-text="new Date(slot.startDateTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false})"></span>
-								-
-								<span x-text="new Date(slot.endDateTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false})"></span>
-							</td>
-							<td x-text="slot.materia"></td>
-							<td x-text="slot.argomento"></td>
-							<td class="tempo-rimanente" x-text="
-							(() => {
-								const start = new Date(slot.startDateTime);
-								const end = new Date(slot.endDateTime);
-								let diff = end - now;
-						
-								if (diff <= 0) return 'Terminato';
-								if (!isCurrentSlot(slot)) diff = end - start;
-						
-								const totalSeconds = Math.floor(diff / 1000);
-								const hours = Math.floor(totalSeconds / 3600);
-								const minutes = Math.floor((totalSeconds % 3600) / 60);
-								const seconds = totalSeconds % 60;
-						
-								if (hours != 0) {
-									return `${hours}h ${minutes}m ${seconds}s`;
-								} else if (minutes != 0) {
-									return `${minutes}m ${seconds}s`;
-								} else {
-									return `${seconds}s`;
-								}
-							})()
-						"></td>
-						</tr>
-					</template>
-				</tbody>
-			</table>
-		</div>
-	</div>
+        <div class="info-bar">
+            <a href="edit.html">
+                <button>Modifica</button>
+            </a>
+        </div>
 
-	<script>
-		const pianoStudio = () => ({
-			slots: [],
-			now: new Date(),
-			currentDate: '',
-			currentTime: '',
-			async init() {
-				try {
-					setInterval(() => this.update(), 1000);
-					this.update();
+        <div class="date-picker">
+            <label for="selectedDate">Seleziona giorno:</label>
+            <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()" />
 
-					const response = await fetch("pianostudio.json");
+            <template x-if="isToday()">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="showPastCheckbox" x-model="showPastSlots" @change="filterSlots()" />
+                    <label for="showPastCheckbox">Mostra terminati</label>
+                </div>
+            </template>
+        </div>
 
-					if (!response.ok) {
-						throw new Error(`HTTP error ${response.status}`);
-					}
+        <div class="day-heading" x-text="formatDisplayDate()"></div>
 
-					let slots = await response.json();
-					slots.sort(
-						(a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
-					);
-					this.slots = slots;
-				} catch (error) {
-					console.error(error);
-				}
-			},
-			update() {
-				const now = new Date();
-				this.now = now;
-				this.currentDate = now.toLocaleDateString("it-IT", {
-					weekday: "long",
-					year: "numeric",
-					month: "long",
-					day: "numeric",
-				});
-				this.currentTime = now.toLocaleTimeString("it-IT");
-			},
-			isCurrentSlot(slot) {
-				
-				const start = new Date(slot.startDateTime);
-				const end = new Date(slot.endDateTime);
+        <template x-if="displayedSlots.length === 0">
+            <div style="text-align: center; padding: 2rem; color: #999;">
+                Nessuno slot da visualizzare per questo giorno
+            </div>
+        </template>
 
-				return this.now >= start && this.now < end;
-			},
-			isPastSlot(slot) {
-				const end = new Date(slot.endDateTime);
-				return this.now >= end;
-			},
-		});
-	</script>
+        <template x-for="slot in displayedSlots" :key="slot.id">
+            <div :class="{
+                'slot-box current': isCurrentSlot(slot),
+                'slot-box': !isCurrentSlot(slot),
+                'pausa': isPausa(slot)
+            }">
+                <div>
+                    <div class="slot-subject" x-text="slot.materia"></div>
+
+                    <div class="slot-topic" x-text="slot.argomento"></div>
+
+                    <div class="slot-time">
+                        <strong x-text="formatRangeWithDay(slot)"></strong>
+                    </div>
+
+                    <div class="time-remaining">
+                        <template x-if="isCurrentSlot(slot)">
+                            <span>Ancora <strong x-text="getRemainingTime(slot)"></strong></span>
+                        </template>
+                        <template x-if="!isCurrentSlot(slot)">
+                            <span>Durata: <strong x-text="getDuration(slot)"></strong></span>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        function studySchedule() {
+            return {
+                schedule: [],
+                displayedSlots: [],
+                currentDate: "",
+                currentTime: "",
+                selectedDate: "",
+                showPastSlots: false, // Tracks the "Mostra terminati" state
+                now: new Date(),
+
+                async init() {
+                    this.setDefaultDate();
+                    await this.loadSchedule();
+                    this.update();
+
+                    // Update time and recalculate filters/remaining times every second
+                    setInterval(() => {
+                        this.update();
+                    }, 1000);
+
+                    setInterval(async () => {
+                        await this.loadSchedule();
+                    }, 120000);
+                },
+
+                setDefaultDate() {
+                    const today = new Date();
+                    const year = today.getFullYear();
+                    const month = String(today.getMonth() + 1).padStart(2, '0');
+                    const day = String(today.getDate()).padStart(2, '0');
+                    this.selectedDate = `${year}-${month}-${day}`;
+                },
+
+                async loadSchedule() {
+                    const response = await fetch("pianostudio.json");
+                    this.schedule = await response.json();
+                    this.schedule.sort(
+                        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                    );
+                    this.filterSlots();
+                },
+
+                isToday() {
+                    const selectedDateObj = new Date(this.selectedDate);
+                    const today = new Date();
+                    return selectedDateObj.toLocaleDateString('it-IT') === today.toLocaleDateString('it-IT');
+                },
+
+                filterSlots() {
+                    const selectedDateObj = new Date(this.selectedDate);
+                    const selectedDateString = selectedDateObj.toLocaleDateString('it-IT');
+                    const currentTime = new Date();
+
+                    this.displayedSlots = this.schedule.filter(slot => {
+                        const slotDate = new Date(slot.startDateTime).toLocaleDateString('it-IT');
+                        if (slotDate !== selectedDateString) return false;
+
+                        if (this.isToday() && !this.showPastSlots) {
+                            const slotEndTime = new Date(slot.endDateTime);
+                            return slotEndTime > currentTime;
+                        }
+
+                        return true;
+                    });
+                },
+
+                update() {
+                    this.now = new Date();
+
+                    this.currentDate = this.now.toLocaleDateString("it-IT", {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                    });
+
+                    this.currentTime = this.now.toLocaleTimeString("it-IT");
+
+                    // Keep filtering active so slots disappear automatically when they expire
+                    this.filterSlots();
+                },
+
+                isCurrentSlot(slot) {
+                    const start = new Date(slot.startDateTime);
+                    const end = new Date(slot.endDateTime);
+
+                    return this.now >= start && this.now < end;
+                },
+
+                formatDisplayDate() {
+                    const selectedDateObj = new Date(this.selectedDate);
+                    return selectedDateObj.toLocaleDateString('it-IT', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    }).replace(/^./, c => c.toUpperCase());
+                },
+
+                formatRangeWithDay(slot) {
+                    const start = new Date(slot.startDateTime);
+                    const end = new Date(slot.endDateTime);
+
+                    const dayName = start.toLocaleDateString("it-IT", {
+                        weekday: 'long'
+                    }).replace(/^./, c => c.toUpperCase());
+
+                    const startTime = start.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false
+                    });
+
+                    const endTime = end.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false
+                    });
+
+                    return `${dayName} ${startTime} - ${endTime}`;
+                },
+
+                getRemainingTime(slot) {
+                    const remaining = Math.floor(
+                        (new Date(slot.endDateTime) - this.now) / 1000,
+                    );
+                    return this.formatDuration(Math.max(0, remaining));
+                },
+
+                getDuration(slot) {
+                    const duration = Math.floor(
+                        (new Date(slot.endDateTime) - new Date(slot.startDateTime)) / 1000,
+                    );
+                    return this.formatDuration(duration);
+                },
+
+                formatDuration(seconds) {
+                    const h = Math.floor(seconds / 3600);
+                    const m = Math.floor((seconds % 3600) / 60);
+                    const s = seconds % 60;
+
+                    const parts = [];
+                    const pad = (num) => num.toString().padStart(2, "0");
+
+                    if (h) parts.push(`${pad(h)}h`);
+                    if (m || h) parts.push(`${pad(m)}m`);
+                    parts.push(`${pad(s)}s`);
+
+                    return parts.join(" ");
+                },
+
+                isPausa(slot) {
+                    return slot.materia.toLowerCase().includes("pausa");
+                }
+            };
+        }
+    </script>
 </body>
 
 </html>

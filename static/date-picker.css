@@ -1,0 +1,40 @@
+.date-picker {
+    /* margin-bottom: 1.5rem; */
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.date-picker label {
+    font-weight: 600;
+}
+
+.date-picker input[type="date"],
+.date-picker input[type="datetime-local"] {
+    padding: 0.5rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    .date-picker label,
+    .checkbox-group label {
+        color: #ddd;
+    }
+
+    .date-picker input[type="date"],
+    .date-picker input[type="datetime-local"] {
+        background-color: #222;
+        color: #eee;
+        border-color: #555;
+    }
+
+    .date-picker input[type="date"]:focus,
+    .date-picker input[type="datetime-local"]:focus {
+        outline: 2px solid #64b5f6;
+        outline-offset: 1px;
+    }
+}

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<title>Piano di studio</title>
+	<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+	<link rel="stylesheet" href="pianostudio.css" />
+</head>
+
+<body>
+	<div class="container">
+		<div x-data="pianoStudio()" x-init="init()">
+			<h1>Piano di studio</h1>
+
+			<div class="info-bar">
+				<span x-text="currentDate"></span>
+				—
+				<span class="current-time" x-text="currentTime"></span>
+			</div>
+
+			<div class="info-bar">
+				<a href="attuale.html">
+					<button>Mostra attuale</button>
+				</a>
+			</div>
+			<div class="info-bar">
+				<a href="edit.html">
+					<button>Modifica</button>
+				</a>
+			</div>
+
+			<table>
+				<thead>
+					<tr>
+						<th>Giorno</th>
+						<th>Orario</th>
+						<th>Materia</th>
+						<th>Argomento</th>
+						<th>Tempo rimanente</th>
+					</tr>
+				</thead>
+				<tbody>
+					<template x-for="(slot, index) in slots" :key="slot.id">
+						<tr :class="{
+						'current slot': isCurrentSlot(slot),
+						'past slot': isPastSlot(slot),
+						'slot': !isPastSlot(slot) && !isCurrentSlot(slot)
+					}">
+							<td x-text="
+							index === 0 || new Date(slot.startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' }) !== new Date(slots[index - 1].startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' })
+								? new Date(slot.startDateTime).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace(/^./, c => c.toUpperCase())
+								: ''
+						"></td>
+							<td>
+								<span
+									x-text="new Date(slot.startDateTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false})"></span>
+								-
+								<span
+									x-text="new Date(slot.endDateTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false})"></span>
+							</td>
+							<td x-text="slot.materia"></td>
+							<td x-text="slot.argomento"></td>
+							<td class="tempo-rimanente" x-text="
+							(() => {
+								const start = new Date(slot.startDateTime);
+								const end = new Date(slot.endDateTime);
+								let diff = end - now;
+						
+								if (diff <= 0) return 'Terminato';
+								if (!isCurrentSlot(slot)) diff = end - start;
+						
+								const totalSeconds = Math.floor(diff / 1000);
+								const hours = Math.floor(totalSeconds / 3600);
+								const minutes = Math.floor((totalSeconds % 3600) / 60);
+								const seconds = totalSeconds % 60;
+						
+								if (hours != 0) {
+									return `${hours}h ${minutes}m ${seconds}s`;
+								} else if (minutes != 0) {
+									return `${minutes}m ${seconds}s`;
+								} else {
+									return `${seconds}s`;
+								}
+							})()
+						"></td>
+						</tr>
+					</template>
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<script>
+		const pianoStudio = () => ({
+			slots: [],
+			now: new Date(),
+			currentDate: '',
+			currentTime: '',
+			async init() {
+				try {
+					setInterval(() => this.update(), 1000);
+					this.update();
+
+					const response = await fetch("pianostudio.json");
+
+					if (!response.ok) {
+						throw new Error(`HTTP error ${response.status}`);
+					}
+
+					let slots = await response.json();
+					slots.sort(
+						(a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+					);
+					this.slots = slots;
+				} catch (error) {
+					console.error(error);
+				}
+			},
+			update() {
+				const now = new Date();
+				this.now = now;
+				this.currentDate = now.toLocaleDateString("it-IT", {
+					weekday: "long",
+					year: "numeric",
+					month: "long",
+					day: "numeric",
+				});
+				this.currentTime = now.toLocaleTimeString("it-IT");
+			},
+			isCurrentSlot(slot) {
+
+				const start = new Date(slot.startDateTime);
+				const end = new Date(slot.endDateTime);
+
+				return this.now >= start && this.now < end;
+			},
+			isPastSlot(slot) {
+				const end = new Date(slot.endDateTime);
+				return this.now >= end;
+			},
+		});
+	</script>
+</body>
+
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Piano di studio</title>
+
+    <link rel="stylesheet" href="current.css" />
+    <link rel="stylesheet" href="day.css" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <link rel="stylesheet" href="login.css" />
+</head>
+
+<body>
+    <div class="container" x-data="loginPage()">
+        <h1>Piano di studio</h1>
+
+        <div class="login-box">
+            <form @submit.prevent="login">
+                <div class="form-group">
+                    <label for="username">Nome utente</label>
+                    <input id="username" type="text" x-model="username" autocomplete="username" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" x-model="password" autocomplete="current-password" required />
+                </div>
+
+                <div class="login-actions">
+                    <button type="submit" :disabled="loading">
+                        <span x-show="!loading">Accedi</span>
+                        <span x-show="loading">Accesso in corso...</span>
+                    </button>
+                </div>
+
+                <template x-if="error">
+                    <div class="error-message" x-text="error"></div>
+                </template>
+
+                <template x-if="success">
+                    <div class="success-message">
+                        Accesso effettuato. Reindirizzamento...
+                    </div>
+                </template>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function loginPage() {
+            return {
+                username: "",
+                password: "",
+                loading: false,
+                error: "",
+                success: false,
+
+                async login() {
+                    this.loading = true;
+                    this.error = "";
+                    this.success = false;
+
+                    try {
+                        const response = await fetch("/pianostudio/login", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            credentials: "include",
+                            body: JSON.stringify({
+                                username: this.username,
+                                password: this.password
+                            })
+                        });
+
+                        if (!response.ok) {
+                            this.error = "Nome utente o password non validi.";
+                            return;
+                        }
+
+                        this.success = true;
+
+                        setTimeout(() => {
+                            window.location.href = "edit.html";
+                        }, 500);
+                    }
+                    catch {
+                        this.error = "Impossibile contattare il server.";
+                    }
+                    finally {
+                        this.loading = false;
+                    }
+                }
+            };
+        }
+    </script>
+</body>
+
+</html>

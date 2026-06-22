@@ -22,7 +22,7 @@
         </div>
 
         <div class="info-bar">
-            <a href="index.html">
+            <a href="indice.html">
                 <button>Mostra indice</button>
             </a>
         </div>
@@ -78,10 +78,135 @@
                     <div class="empty-slot">Nessuno slot successivo</div>
                 </div>
             </template>
-        </div>
-    </div>
 
-    <script src="attuale.js"></script>
+
+        </div>
+
+        <!-- Next Slot -->
+        <template x-if="nextSlot2">
+            <div class="slot-box next2">
+                <div>
+                    <div class="slot-label">Dopo...</div>
+
+                    <div class="slot-subject" x-text="nextSlot2.materia"></div>
+
+                    <div class="slot-topic" x-text="nextSlot2.argomento"></div>
+
+                    <div class="slot-time">
+                        <strong x-text="formatRange(nextSlot2)"></strong>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <script>
+            function studyTracker() {
+                return {
+                    schedule: [],
+                    currentSlot: null,
+                    nextSlot: null,
+                    nextSlot2: null,
+                    currentDate: "",
+                    currentTime: "",
+                    remainingTime: "",
+
+                    async init() {
+                        await this.loadSchedule();
+
+                        this.update();
+
+                        setInterval(() => {
+                            this.update();
+                        }, 1000);
+
+                        setInterval(async () => {
+                            await this.loadSchedule();
+                        }, 120000);
+                    },
+
+                    async loadSchedule() {
+                        const response = await fetch("pianostudio.json");
+                        this.schedule = await response.json();
+                        this.schedule.sort(
+                            (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                        );
+                    },
+
+                    update() {
+                        const now = new Date();
+
+                        this.currentDate = now.toLocaleDateString("it-IT", {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                        });
+
+                        this.currentTime = now.toLocaleTimeString("it-IT");
+
+                        this.currentSlot =
+                            this.schedule.find((slot) => {
+                                const start = new Date(slot.startDateTime);
+                                const end = new Date(slot.endDateTime);
+
+                                return now >= start && now < end;
+                            }) ?? null;
+
+                        this.nextSlot =
+                            this.schedule.find((slot) => {
+                                return (
+                                    new Date(slot.startDateTime) >=
+                                    new Date(this.currentSlot.endDateTime)
+                                );
+                            }) ?? null;
+
+                        this.nextSlot2 =
+                            this.schedule.find((slot) => {
+                                return (
+                                    new Date(slot.startDateTime) >= new Date(this.nextSlot.endDateTime)
+                                );
+                            }) ?? null;
+
+                        if (this.currentSlot) {
+                            const remaining = Math.floor(
+                                (new Date(this.currentSlot.endDateTime) - now) / 1000,
+                            );
+
+                            this.remainingTime = this.formatDuration(Math.max(0, remaining));
+                        }
+                    },
+
+                    formatRange(slot) {
+                        const start = new Date(slot.startDateTime);
+                        const end = new Date(slot.endDateTime);
+
+                        return `${start.toLocaleTimeString("it-IT", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                        })} - ${end.toLocaleTimeString("it-IT", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                        })}`;
+                    },
+                    formatDuration(seconds) {
+                        const h = Math.floor(seconds / 3600);
+                        const m = Math.floor((seconds % 3600) / 60);
+                        const s = seconds % 60;
+
+                        const parts = [];
+
+                        const pad = (num) => num.toString().padStart(2, "0");
+
+                        if (h) parts.push(`${pad(h)}h`);
+                        if (m || h) parts.push(`${pad(m)}m`);
+
+                        parts.push(`${pad(s)}s`);
+
+                        return parts.join(" ");
+                    },
+                };
+            }
+        </script>
 </body>
 
 </html>

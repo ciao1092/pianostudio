@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Modifica Piano di studio</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="pianostudio.css" />
+</head>
+
+<body>
+    <div class="container">
+        <div x-data="pianoStudio()" x-init="init()">
+            <h1>Modifica Piano di studio</h1>
+
+            <div class="info-bar">
+                <span x-text="currentDate"></span>
+                —
+                <span class="current-time" x-text="currentTime"></span>
+            </div>
+
+            <div class="info-bar">
+                <a href=".">
+                    <button>Torna indietro</button>
+                </a>
+            </div>
+            <button @click="addSlot()">Aggiungi riga</button>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data/ora di inizio</th>
+                        <th>Data/ora di fine</th>
+                        <th>Materia</th>
+                        <th>Argomento</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="slot in slots.filter(s => !s.deleted)" :key="slot.id">
+                        <tr :class="{
+						    'current slot': isCurrentSlot(slot),
+						    'past slot': isPastSlot(slot),
+    						'slot': !isPastSlot(slot) && !isCurrentSlot(slot)
+					    }">
+                            <td>
+                                <div class="date-picker">
+                                    <input type="datetime-local" :value="toInputDate(slot.startDateTime)" @change="
+                                    slot.startDateTime = $event.target.value;
+                                    slot.dirty = true;
+                                    scheduleSave();
+                                ">
+                                </div>
+                            </td>
+                            <td>
+                                <div class="date-picker">
+                                    <input type="datetime-local" :value="toInputDate(slot.endDateTime)" @change="
+                                    slot.endDateTime = $event.target.value;
+                                    slot.dirty = true;
+                                    scheduleSave();
+                                ">
+                                </div>
+                            </td>
+                            <td contenteditable="true" x-text="slot.materia" @input="slot.dirty = true" @blur="
+                                slot.materia = $el.textContent;
+                                scheduleSave();
+                            ">
+                            </td>
+                            <td contenteditable="true" x-text="slot.argomento" @input="slot.dirty = true" @blur="
+                                slot.argomento = $el.textContent;
+                                scheduleSave();
+                            ">
+                            </td>
+                            <td><button @click="deleteSlot(slot)">Elimina</button></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const pianoStudio = () => ({
+            slots: [],
+            saveTimeout: null,
+            now: new Date(),
+            currentDate: "",
+            currentTime: "",
+            async init() {
+                try {
+                    const authResponse = await fetch("auth-status");
+                    if (!authResponse.ok) {
+                        location.href = "login.html";
+                        return;
+                    }
+
+                    window.addEventListener("beforeunload", (event) => {
+                        if (this.hasDirtySlots()) {
+                            event.preventDefault();
+                            event.returnValue = "";
+                        }
+                    });
+
+                    setInterval(() => this.update(), 1000);
+                    this.update();
+
+                    const response = await fetch("pianostudio.json");
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error ${response.status}`);
+                    }
+
+                    let slots = await response.json();
+                    slots.sort(
+                        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                    );
+
+                    slots.forEach(slot => {
+                        slot.dirty = false;
+                    });
+
+                    this.slots = slots;
+                } catch (error) {
+                    console.error(error);
+                }
+            },
+            scheduleSave() {
+                clearTimeout(this.saveTimeout);
+
+                this.saveTimeout = setTimeout(() => {
+                    this.saveSlots();
+                }, 1000);
+            },
+            update() {
+                const now = new Date();
+                this.now = now;
+                this.currentDate = now.toLocaleDateString("it-IT", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                });
+                this.currentTime = now.toLocaleTimeString("it-IT");
+            },
+            isCurrentSlot(slot) {
+                const start = new Date(slot.startDateTime);
+                const end = new Date(slot.endDateTime);
+
+                return this.now >= start && this.now < end;
+            },
+            isPastSlot(slot) {
+                const end = new Date(slot.endDateTime);
+                return this.now >= end;
+            },
+            async saveSlots() {
+                try {
+                    const changedSlots = this.slots
+                        .filter(slot => slot.dirty)
+                        .map(({ dirty, ...slot }) => slot);
+
+                    if (changedSlots.length === 0) {
+                        return;
+                    }
+
+                    const response = await fetch("update", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(changedSlots)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const savedSlots = await response.json();
+
+                    savedSlots.forEach(saved => {
+                        const local = this.slots.find(s =>
+                            s.id === -1 &&
+                            s.startDateTime === saved.startDateTime &&
+                            s.endDateTime === saved.endDateTime
+                        );
+
+                        if (local) {
+                            local.id = saved.id;
+                        }
+                    });
+
+                    this.slots.forEach(s => s.dirty = false);
+                } catch (error) {
+                    console.error("Failed to save:", error);
+                    alert("Failed to save.");
+                }
+            },
+            hasDirtySlots() {
+                return this.slots.some(slot => slot.dirty);
+            },
+            toInputDate(value) {
+                const date = new Date(value);
+
+                const offset = date.getTimezoneOffset() * 60000;
+                return new Date(date - offset)
+                    .toISOString()
+                    .slice(0, 16);
+            },
+            addSlot() {
+                const start = new Date();
+                const end = new Date(start.getTime() + 60 * 60 * 1000);
+
+                const slot = {
+                    id: -1,
+                    startDateTime: start.toISOString(),
+                    endDateTime: end.toISOString(),
+                    materia: "",
+                    argomento: "",
+                    dirty: true
+                };
+
+                this.slots.push(slot);
+
+                this.scheduleSave();
+            },
+            deleteSlot(slot) {
+                if (!confirm("Eliminare questa riga?")) {
+                    return;
+                }
+
+                // New rows do not exist in the database yet
+                if (slot.id === -1) {
+                    this.slots = this.slots.filter(s => s !== slot);
+                    return;
+                }
+
+                slot.deleted = true;
+                slot.dirty = true;
+
+                this.scheduleSave();
+            }
+        });
+    </script>
+</body>
+
+</html>
