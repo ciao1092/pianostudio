@@ -22,9 +22,11 @@
                     <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
                 </span>
 
-                <button type="button" @click="logout()">
-                    Logout<span x-show="!user.local"> from Nextcloud</span>
-                </button>
+                <form method="post" action="/pianostudio/logout">
+                    <button type="submit">
+                        Logout<span x-show="!user.local"> from Nextcloud</span>
+                    </button>
+                </form>
             </nav>
         </div>
 
@@ -770,15 +772,6 @@
                     this.saveStatus = "error";
                     alert("Impossibile eliminare la riga. Riprova.");
                 }
-            },
-            logout() {
-                fetch("/pianostudio/logout", {
-                    method: "POST"
-                }).then((response) => {
-                    if (response.status == 200) {
-                        location.reload();
-                    }
-                });
             }
         });
     </script>

@@ -345,12 +345,8 @@ internal class Program
                 Console.WriteLine("Logging out local user");
                 Console.ResetColor();
 
-                await ctx.SignOutAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    new AuthenticationProperties
-                    {
-                        RedirectUri = "/pianostudio"
-                    });
+                await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                ctx.Response.Redirect("/pianostudio");
             }
             else
             {
@@ -358,12 +354,7 @@ internal class Program
                 Console.WriteLine("Logging out nextcloud user");
                 Console.ResetColor();
 
-                await ctx.SignOutAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    new AuthenticationProperties
-                    {
-                        RedirectUri = "/pianostudio"
-                    });
+                await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
                 await ctx.SignOutAsync(
                     OpenIdConnectDefaults.AuthenticationScheme,
@@ -371,8 +362,12 @@ internal class Program
                     {
                         RedirectUri = "/pianostudio"
                     });
-            }
 
+                if (!ctx.Response.HasStarted && ctx.Response.StatusCode == StatusCodes.Status200OK)
+                {
+                    ctx.Response.Redirect("/pianostudio");
+                }
+            }
         });
 
         app.MapGet("/pianostudio/{**path}", (string path = "index.html") =>
