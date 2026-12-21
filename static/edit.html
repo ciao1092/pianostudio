@@ -1,17 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Modifica Piano di studio</title>
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <link rel="stylesheet" href="current.css" />
     <link rel="stylesheet" href="pianostudio.css" />
+    <link rel="stylesheet" href="edit.css" />
 </head>
 
 <body>
     <div x-data="pianoStudio()" x-init="init()">
-        <div class="container">
+        <div class="container-edit">
             <nav class="navbar" x-show="user" x-cloak>
                 <span>
                     Welcome, <strong x-text="user.fullName"></strong>
@@ -25,8 +28,12 @@
             </nav>
         </div>
 
-        <div>
+        <div class="container-edit">
             <h1>Modifica Piano di studio</h1>
+
+            <p class="page-subtitle">
+                Aggiungi una riga con il modulo guidato, oppure usa «Modifica» su uno slot esistente.
+            </p>
 
             <div class="info-bar">
                 <span x-text="currentDate"></span>
@@ -34,71 +41,264 @@
                 <span class="current-time" x-text="currentTime"></span>
             </div>
 
-            <div class="info-bar">
-                <a href="/pianostudio"><button>Torna indietro</button></a>
-                <button @click="addSlot()">Aggiungi riga</button>
+            <template x-if="loadError">
+                <div class="load-error" role="alert" x-text="loadError"></div>
+            </template>
+
+            <div class="toolbar">
+                <div class="toolbar-group">
+                    <a href="/pianostudio"><button type="button">← Torna indietro</button></a>
+                    <button id="add-slot-btn" type="button" class="button-primary" @click="openAddModal()">+ Nuova riga</button>
+                </div>
+                <div class="toolbar-group">
+                    <label class="check-label">
+                        <input type="checkbox" x-model="showPast" />
+                        Mostra terminati
+                    </label>
+                    <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
+                        x-model="searchQuery" aria-label="Cerca materia o argomento" />
+                </div>
             </div>
+
+            <div class="list-status">
+                <span x-text="`${visibleSlots().length} slot da mostrare`"></span>
+                <span class="save-status" aria-live="polite" :class="{
+                    'is-saving': saveStatus === 'saving',
+                    'is-saved': saveStatus === 'saved',
+                    'is-error': saveStatus === 'error'
+                }">
+                    <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
+                    <template x-if="saveStatus === 'saved' && lastSavedAt"><span x-text="`✓ Salvato alle ${savedAtText()}`"></span></template>
+                    <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
+                </span>
+            </div>
+
             <table>
                 <thead>
                     <tr>
-                        <th>Data/ora di inizio</th>
-                        <th>Data/ora di fine</th>
+                        <th>Inizio</th>
+                        <th>Fine</th>
                         <th>Materia</th>
                         <th>Argomento</th>
-                        <th></th>
+                        <th>Azioni</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="slot in slots.filter(s => !s.deleted)" :key="slot.id">
-                        <tr :class="{
+                    <template x-for="slot in visibleSlots()" :key="slot.id">
+                        <tr :id="`slot-row-${slot.id}`" :class="{
 						    'current slot': isCurrentSlot(slot),
 						    'past slot': isPastSlot(slot),
-    						'slot': !isPastSlot(slot) && !isCurrentSlot(slot)
+    						'slot': !isPastSlot(slot) && !isCurrentSlot(slot),
+                            'row-highlight': highlightedId === slot.id
 					    }">
-                            <td>
-                                <div class="date-picker">
-                                    <input type="datetime-local" :value="toInputDate(slot.startDateTime)" @change="
-                                    slot.startDateTime = $event.target.value;
-                                    slot.dirty = true;
-                                    scheduleSave();
-                                ">
+                            <td data-label="Inizio" class="time-cell" x-text="formatDateTime(slot.startDateTime)"></td>
+                            <td data-label="Fine" class="time-cell">
+                                <span x-text="formatDateTime(slot.endDateTime)"></span>
+                                <span class="duration-label" x-text="getDurationLabel(slot)"></span>
+                            </td>
+                            <td data-label="Materia" class="materia-cell" x-text="slot.materia || '—'"></td>
+                            <td data-label="Argomento" x-text="slot.argomento || '—'"></td>
+                            <td data-label="Azioni">
+                                <div class="table-actions">
+                                    <button type="button" class="btn-sm" @click="openEditModal(slot)">Modifica</button>
+                                    <button type="button" class="btn-sm btn-danger" @click="deleteSlot(slot)">Elimina</button>
                                 </div>
                             </td>
-                            <td>
-                                <div class="date-picker">
-                                    <input type="datetime-local" :value="toInputDate(slot.endDateTime)" @change="
-                                    slot.endDateTime = $event.target.value;
-                                    slot.dirty = true;
-                                    scheduleSave();
-                                ">
-                                </div>
-                            </td>
-                            <td contenteditable="true" x-text="slot.materia" @input="slot.dirty = true" @blur="
-                                slot.materia = $el.textContent;
-                                scheduleSave();
-                            ">
-                            </td>
-                            <td contenteditable="true" x-text="slot.argomento" @input="slot.dirty = true" @blur="
-                                slot.argomento = $el.textContent;
-                                scheduleSave();
-                            ">
-                            </td>
-                            <td><button @click="deleteSlot(slot)">Elimina</button></td>
                         </tr>
                     </template>
                 </tbody>
             </table>
+
+            <template x-if="slots.filter(s => !s.deleted).length === 0">
+                <div class="empty-state">
+                    <p>Non ci sono ancora slot in programma.</p>
+                    <button type="button" class="button-primary" @click="openAddModal()">+ Aggiungi il primo slot</button>
+                </div>
+            </template>
+
+            <template x-if="slots.filter(s => !s.deleted).length > 0 && visibleSlots().length === 0">
+                <div class="empty-state">
+                    <p>Nessuno slot corrisponde ai filtri correnti.</p>
+                    <button type="button" @click="searchQuery = ''; showPast = true">Azzera filtri</button>
+                </div>
+            </template>
+        </div>
+
+        <!-- Add / edit pop-up: nothing is created or saved until the user confirms -->
+        <div class="modal-backdrop" x-show="showModal" x-cloak @click.self="closeModal()"
+            @keydown.escape.window="closeModal()">
+            <form class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" @submit.prevent="submitModal()">
+                <h2 id="modal-title" x-text="editingId === null ? 'Nuova riga' : 'Modifica riga'"></h2>
+                <p class="modal-subtitle" x-show="editingId === null">
+                    Inserisci materia, argomento e orari. I campi sopra sono precompilati: puoi modificarli liberamente.
+                </p>
+                <p class="modal-subtitle" x-show="editingId !== null">
+                    Aggiorna i dati dello slot e conferma.
+                </p>
+
+                <template x-if="modalError">
+                    <div class="modal-error" role="alert" x-text="modalError"></div>
+                </template>
+
+                <div class="warning-box" role="status"
+                    x-show="draftOverlapWarning()" x-text="draftOverlapWarning()"></div>
+
+                <div class="field">
+                    <label for="draft-materia">Materia *</label>
+                    <input id="draft-materia" class="field-input" type="text" list="materie-list"
+                        placeholder="Es. Matematica, Storia, Pausa…"
+                        autocomplete="off"
+                        x-model="draft.materia"
+                        @input="clearError('materia')"
+                        :aria-invalid="errors.materia ? 'true' : 'false'"
+                        aria-describedby="materia-hint materia-error" />
+                    <datalist id="materie-list">
+                        <template x-for="m in existingMaterie()" :key="m">
+                            <option :value="m"></option>
+                        </template>
+                    </datalist>
+                    <div class="chip-row" x-show="existingMaterie().length > 0" aria-label="Materie già usate">
+                        <template x-for="m in existingMaterie()" :key="m">
+                            <button type="button" class="chip"
+                                @click="draft.materia = m; clearError('materia')" x-text="m"></button>
+                        </template>
+                    </div>
+                    <p class="field-hint" id="materia-hint">Scegli dalle proposte o scrivi una nuova materia.</p>
+                    <p class="field-error" id="materia-error" x-show="errors.materia" x-text="errors.materia"></p>
+                </div>
+
+                <div class="field">
+                    <label for="draft-argomento">Argomento</label>
+                    <input id="draft-argomento" class="field-input" type="text"
+                        placeholder="Es. Equazioni di secondo grado, esercizi p. 42…"
+                        autocomplete="off" x-model="draft.argomento" />
+                </div>
+
+                <div class="time-grid">
+                    <div class="field">
+                        <label id="start-label" for="draft-start-date">Data e ora di inizio *</label>
+                        <div class="datetime-inputs" role="group" aria-labelledby="start-label">
+                            <input id="draft-start-date" type="text" inputmode="numeric" maxlength="10"
+                                class="field-input datetime-date" placeholder="2026-12-21"
+                                autocomplete="off" spellcheck="false"
+                                aria-label="Data di inizio, formato AAAA-MM-GG"
+                                aria-describedby="start-format-hint start-error"
+                                x-model="draft.startDate"
+                                @input="onDraftPartInput('start', 'date', $event)"
+                                @change="onDraftPartInput('start', 'date', $event)"
+                                :aria-invalid="errors.start ? 'true' : 'false'" />
+                            <input id="draft-start-time" type="text" inputmode="numeric" maxlength="5"
+                                class="field-input datetime-time" placeholder="16:00"
+                                autocomplete="off" spellcheck="false"
+                                aria-label="Ora di inizio, formato HH:MM a 24 ore"
+                                aria-describedby="start-format-hint start-error"
+                                x-model="draft.startTime"
+                                @input="onDraftPartInput('start', 'time', $event)"
+                                @change="onDraftPartInput('start', 'time', $event)"
+                                :aria-invalid="errors.start ? 'true' : 'false'" />
+                            <button type="button" class="datetime-picker-btn"
+                                @click="openNativePicker('start')"
+                                aria-label="Apri il calendario per scegliere data e ora di inizio"
+                                title="Apri calendario">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            </button>
+                            <input id="draft-start-picker" type="datetime-local" class="native-picker-input"
+                                tabindex="-1" aria-label="Seleziona data e ora di inizio"
+                                @change="onNativePickerChange('start', $event)" />
+                        </div>
+                        <p class="field-hint" id="start-format-hint">ISO 24 ore: AAAA-MM-GG HH:MM</p>
+                        <p class="field-error" id="start-error" x-show="errors.start" x-text="errors.start"></p>
+                    </div>
+                    <div class="field">
+                        <label id="end-label" for="draft-end-date">Data e ora di fine *</label>
+                        <div class="datetime-inputs" role="group" aria-labelledby="end-label">
+                            <input id="draft-end-date" type="text" inputmode="numeric" maxlength="10"
+                                class="field-input datetime-date" placeholder="2026-12-21"
+                                autocomplete="off" spellcheck="false"
+                                aria-label="Data di fine, formato AAAA-MM-GG"
+                                aria-describedby="end-format-hint end-error"
+                                x-model="draft.endDate"
+                                @input="onDraftPartInput('end', 'date', $event)"
+                                @change="onDraftPartInput('end', 'date', $event)"
+                                :aria-invalid="errors.end ? 'true' : 'false'" />
+                            <input id="draft-end-time" type="text" inputmode="numeric" maxlength="5"
+                                class="field-input datetime-time" placeholder="17:00"
+                                autocomplete="off" spellcheck="false"
+                                aria-label="Ora di fine, formato HH:MM a 24 ore"
+                                aria-describedby="end-format-hint end-error"
+                                x-model="draft.endTime"
+                                @input="onDraftPartInput('end', 'time', $event)"
+                                @change="onDraftPartInput('end', 'time', $event)"
+                                :aria-invalid="errors.end ? 'true' : 'false'" />
+                            <button type="button" class="datetime-picker-btn"
+                                @click="openNativePicker('end')"
+                                aria-label="Apri il calendario per scegliere data e ora di fine"
+                                title="Apri calendario">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            </button>
+                            <input id="draft-end-picker" type="datetime-local" class="native-picker-input"
+                                tabindex="-1" aria-label="Seleziona data e ora di fine"
+                                @change="onNativePickerChange('end', $event)" />
+                        </div>
+                        <p class="field-hint" id="end-format-hint">ISO 24 ore: AAAA-MM-GG HH:MM</p>
+                        <p class="field-error" id="end-error" x-show="errors.end" x-text="errors.end"></p>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <span class="field-group-label" id="duration-label">Durata</span>
+                    <div class="chip-row" role="group" aria-labelledby="duration-label">
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 30 }"
+                            @click="applyDuration(30)">30 min</button>
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 45 }"
+                            @click="applyDuration(45)">45 min</button>
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 60 }"
+                            @click="applyDuration(60)">1 ora</button>
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 90 }"
+                            @click="applyDuration(90)">1 h 30</button>
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 120 }"
+                            @click="applyDuration(120)">2 ore</button>
+                    </div>
+                    <p class="field-hint" x-show="draftDurationText()" x-text="draftDurationText()"></p>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" @click="closeModal()" :disabled="saving">Annulla</button>
+                    <button type="submit" class="button-primary" :disabled="saving">
+                        <span x-show="!saving" x-text="editingId === null ? 'Aggiungi riga' : 'Salva modifiche'"></span><span x-show="saving">Salvataggio…</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
     <script>
         const pianoStudio = () => ({
             slots: [],
-            saveTimeout: null,
             now: new Date(),
             currentDate: "",
             currentTime: "",
             user: "",
+            loadError: "",
+
+            // Modal state: draft holds the form values; editingId is null when adding
+            showModal: false,
+            editingId: null,
+            // Date/time parts are kept separate so they can be shown as
+            // ISO text (AAAA-MM-GG + HH:MM 24h) in every browser locale
+            draft: { startDate: "", startTime: "", endDate: "", endTime: "", materia: "", argomento: "" },
+            errors: {},
+            modalError: "",
+            durationPreset: null,
+            saving: false,
+
+            saveStatus: "idle", // idle | saving | saved | error
+            lastSavedAt: null,
+            highlightedId: null,
+
+            searchQuery: "",
+            showPast: true,
+
             async init() {
                 try {
                     const authResponse = await fetch("auth-status");
@@ -106,13 +306,6 @@
                         location.href = "login";
                         return;
                     }
-
-                    window.addEventListener("beforeunload", (event) => {
-                        if (this.hasDirtySlots()) {
-                            event.preventDefault();
-                            event.returnValue = "";
-                        }
-                    });
 
                     this.user = await (await fetch("user")).json();
 
@@ -125,26 +318,12 @@
                         throw new Error(`HTTP error ${response.status}`);
                     }
 
-                    let slots = await response.json();
-                    slots.sort(
-                        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
-                    );
-
-                    slots.forEach(slot => {
-                        slot.dirty = false;
-                    });
-
-                    this.slots = slots;
+                    this.slots = await response.json();
+                    this.sortSlots();
                 } catch (error) {
                     console.error(error);
+                    this.loadError = "Impossibile caricare gli slot. Ricarica la pagina per riprovare.";
                 }
-            },
-            scheduleSave() {
-                clearTimeout(this.saveTimeout);
-
-                this.saveTimeout = setTimeout(() => {
-                    this.saveSlots();
-                }, 1000);
             },
             update() {
                 const now = new Date();
@@ -167,91 +346,430 @@
                 const end = new Date(slot.endDateTime);
                 return this.now >= end;
             },
-            async saveSlots() {
-                try {
-                    const changedSlots = this.slots
-                        .filter(slot => slot.dirty)
-                        .map(({ dirty, ...slot }) => slot);
-
-                    if (changedSlots.length === 0) {
-                        return;
-                    }
-
-                    const response = await fetch("update", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(changedSlots)
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-
-                    const savedSlots = await response.json();
-
-                    savedSlots.forEach(saved => {
-                        const local = this.slots.find(s =>
-                            s.id === -1 &&
-                            s.startDateTime === saved.startDateTime &&
-                            s.endDateTime === saved.endDateTime
-                        );
-
-                        if (local) {
-                            local.id = saved.id;
-                        }
-                    });
-
-                    this.slots.forEach(s => s.dirty = false);
-                } catch (error) {
-                    console.error("Failed to save:", error);
-                    alert("Failed to save.");
-                }
+            sortSlots() {
+                this.slots.sort(
+                    (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                );
             },
-            hasDirtySlots() {
-                return this.slots.some(slot => slot.dirty);
+            visibleSlots() {
+                const query = this.searchQuery.trim().toLowerCase();
+
+                return this.slots
+                    .filter(slot => !slot.deleted)
+                    .filter(slot => this.showPast || !this.isPastSlot(slot))
+                    .filter(slot => !query ||
+                        (slot.materia || "").toLowerCase().includes(query) ||
+                        (slot.argomento || "").toLowerCase().includes(query));
+            },
+            existingMaterie() {
+                const materie = new Set(
+                    this.slots
+                        .filter(slot => !slot.deleted && slot.materia && slot.materia.trim())
+                        .map(slot => slot.materia.trim())
+                );
+                return [...materie].sort((a, b) => a.localeCompare(b, "it"));
+            },
+            savedAtText() {
+                if (!this.lastSavedAt) return "";
+                return this.lastSavedAt.toLocaleTimeString("it-IT");
+            },
+
+            /* ---------- Formatting ---------- */
+            formatDateTime(value) {
+                const date = new Date(value);
+                if (isNaN(date)) return "—";
+                return date.toLocaleString("it-IT", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                });
+            },
+            formatDurationMinutes(minutes) {
+                if (minutes < 60) return `${minutes} min`;
+                const hours = Math.floor(minutes / 60);
+                const rest = minutes % 60;
+                return rest ? `${hours} h ${rest} min` : `${hours} h`;
+            },
+            getDurationLabel(slot) {
+                const minutes = Math.round(
+                    (new Date(slot.endDateTime) - new Date(slot.startDateTime)) / 60000,
+                );
+                if (isNaN(minutes) || minutes <= 0) return "";
+                return this.formatDurationMinutes(minutes);
             },
             toInputDate(value) {
                 const date = new Date(value);
+                if (isNaN(date)) return "";
 
                 const offset = date.getTimezoneOffset() * 60000;
                 return new Date(date - offset)
                     .toISOString()
                     .slice(0, 16);
             },
-            addSlot() {
-                const start = new Date(this.now.getTime() + 60 * 60 * 1000);
-                const end = new Date(start.getTime() + 60 * 60 * 1000);
+            parseDraftDate(value) {
+                if (!value) return null;
+                const date = new Date(value);
+                return isNaN(date) ? null : date;
+            },
+            // Strict ISO parts: AAAA-MM-GG + HH:MM (24h). Also rejects
+            // rollovers such as 2026-02-31, which Date() would silently shift.
+            parseISODateTime(dateValue, timeValue) {
+                const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateValue || "").trim());
+                const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec((timeValue || "").trim());
+                if (!dateMatch || !timeMatch) return null;
 
-                const slot = {
-                    id: -1,
-                    startDateTime: start.toISOString(),
-                    endDateTime: end.toISOString(),
+                const year = +dateMatch[1], month = +dateMatch[2], day = +dateMatch[3];
+                const hour = +timeMatch[1], minute = +timeMatch[2];
+                const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+
+                if (date.getFullYear() !== year || date.getMonth() !== month - 1 ||
+                    date.getDate() !== day || date.getHours() !== hour ||
+                    date.getMinutes() !== minute) {
+                    return null;
+                }
+                return date;
+            },
+            getDraftDateTime(which, override) {
+                const dateValue = override?.part === "date" ? override.value : this.draft[`${which}Date`];
+                const timeValue = override?.part === "time" ? override.value : this.draft[`${which}Time`];
+                return this.parseISODateTime(dateValue, timeValue);
+            },
+            setDraftDateTime(which, date) {
+                const iso = this.toInputDate(date);
+                this.draft[`${which}Date`] = iso.slice(0, 10);
+                this.draft[`${which}Time`] = iso.slice(11, 16);
+            },
+
+            /* ---------- Add / edit modal ---------- */
+            defaultStartDate() {
+                // Chain after the last future slot when extending the plan;
+                // otherwise start at the next round hour.
+                let lastEnd = null;
+                for (const slot of this.slots) {
+                    if (slot.deleted) continue;
+                    const end = new Date(slot.endDateTime);
+                    if (!isNaN(end) && (lastEnd === null || end > lastEnd)) {
+                        lastEnd = end;
+                    }
+                }
+                if (lastEnd && lastEnd > this.now) {
+                    return new Date(lastEnd);
+                }
+                const start = new Date(this.now);
+                start.setMinutes(0, 0, 0);
+                start.setHours(start.getHours() + 1);
+                return start;
+            },
+            prefillDraft(start, minutes) {
+                const end = new Date(start.getTime() + minutes * 60000);
+                this.draft = {
+                    startDate: "", startTime: "", endDate: "", endTime: "",
                     materia: "",
                     argomento: "",
-                    dirty: true
                 };
-
-                this.slots.push(slot);
-
-                this.scheduleSave();
+                this.setDraftDateTime("start", start);
+                this.setDraftDateTime("end", end);
+                this.durationPreset = minutes;
             },
-            deleteSlot(slot) {
-                if (!confirm("Eliminare questa riga?")) {
+            openAddModal() {
+                this.editingId = null;
+                this.prefillDraft(this.defaultStartDate(), 60);
+                this.openModal();
+            },
+            openEditModal(slot) {
+                this.editingId = slot.id;
+                this.draft = {
+                    startDate: "", startTime: "", endDate: "", endTime: "",
+                    materia: slot.materia || "",
+                    argomento: slot.argomento || "",
+                };
+                this.setDraftDateTime("start", new Date(slot.startDateTime));
+                this.setDraftDateTime("end", new Date(slot.endDateTime));
+                const minutes = Math.round(
+                    (new Date(slot.endDateTime) - new Date(slot.startDateTime)) / 60000,
+                );
+                this.durationPreset = [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
+                this.openModal();
+            },
+            openModal() {
+                this.errors = {};
+                this.modalError = "";
+                this.showModal = true;
+                document.body.style.overflow = "hidden";
+                setTimeout(() => {
+                    const input = document.getElementById("draft-materia");
+                    if (input) {
+                        input.focus();
+                        if (this.editingId !== null) input.select();
+                    }
+                }, 50);
+            },
+            closeModal(restoreFocus = true) {
+                // Cancel/Escape/backdrop: refuse while a save is in flight
+                if (!this.showModal || this.saving) {
+                    return;
+                }
+                this.hideModal(restoreFocus);
+            },
+            hideModal(restoreFocus = true) {
+                this.showModal = false;
+                this.editingId = null;
+                document.body.style.overflow = "";
+                if (restoreFocus) {
+                    document.getElementById("add-slot-btn")?.focus();
+                }
+            },
+            clearError(field) {
+                if (!this.errors[field]) return;
+                const errors = { ...this.errors };
+                delete errors[field];
+                this.errors = errors;
+            },
+            applyDuration(minutes) {
+                let start = this.getDraftDateTime("start");
+                if (!start) {
+                    start = this.defaultStartDate();
+                    this.setDraftDateTime("start", start);
+                }
+                const end = new Date(start.getTime() + minutes * 60000);
+                this.setDraftDateTime("end", end);
+                this.durationPreset = minutes;
+                this.clearError("start");
+                this.clearError("end");
+            },
+            // Called on every keystroke in the ISO date/time text fields.
+            // The changed part is read from the event because x-model may
+            // not have updated the draft yet when this handler runs.
+            onDraftPartInput(which, part, event) {
+                this.clearError(which);
+
+                if (event?.target) {
+                    let value = event.target.value.trim();
+                    if (part === "date") {
+                        value = value.replaceAll("/", "-").replaceAll(".", "-");
+                    } else {
+                        value = value.replaceAll(".", ":");
+                        const shortHour = /^(\d):([0-5]\d)$/.exec(value);
+                        if (shortHour) value = `0${shortHour[1]}:${shortHour[2]}`;
+                    }
+                    this.draft[`${which}${part === "date" ? "Date" : "Time"}`] = value;
+                }
+
+                if (which === "end") {
+                    // The end was typed/set by hand: no longer tied to a preset
+                    this.durationPreset = null;
                     return;
                 }
 
-                // New rows do not exist in the database yet
+                // Keep the chosen preset duration when the start moves
+                if (!this.durationPreset) return;
+                const start = this.getDraftDateTime("start", event?.target ? { part, value: this.draft[`${which}${part === "date" ? "Date" : "Time"}`] } : null);
+                if (!start) return;
+                const end = new Date(start.getTime() + this.durationPreset * 60000);
+                this.setDraftDateTime("end", end);
+            },
+            openNativePicker(which) {
+                const picker = document.getElementById(`draft-${which}-picker`);
+                if (!picker) return;
+
+                const current = this.getDraftDateTime(which);
+                if (current) {
+                    picker.value = this.toInputDate(current);
+                }
+                try {
+                    picker.showPicker();
+                } catch {
+                    // Older browser without showPicker(): focus + click as a fallback
+                    try {
+                        picker.focus({ preventScroll: true });
+                        picker.click();
+                    } catch { /* typed ISO entry still works without the popup */ }
+                }
+            },
+            onNativePickerChange(which, event) {
+                const picked = this.parseDraftDate(event.target.value);
+                if (!picked) return;
+                this.setDraftDateTime(which, picked);
+                this.onDraftPartInput(which);
+            },
+            draftDurationText() {
+                const start = this.getDraftDateTime("start");
+                const end = this.getDraftDateTime("end");
+                if (!start || !end || end <= start) return "";
+                const minutes = Math.round((end - start) / 60000);
+                return `Durata attuale: ${this.formatDurationMinutes(minutes)}`;
+            },
+            draftOverlapWarning() {
+                const start = this.getDraftDateTime("start");
+                const end = this.getDraftDateTime("end");
+                if (!start || !end || end <= start) return "";
+
+                const overlapping = this.slots.find(slot =>
+                    !slot.deleted &&
+                    slot.id !== this.editingId &&
+                    start < new Date(slot.endDateTime) &&
+                    new Date(slot.startDateTime) < end
+                );
+                if (!overlapping) return "";
+
+                return `Attenzione: si sovrappone a «${overlapping.materia || "un altro slot"}» ` +
+                    `(${this.formatDateTime(overlapping.startDateTime)} – ${this.formatDateTime(overlapping.endDateTime)}).`;
+            },
+            validateDraft() {
+                const errors = {};
+
+                if (!this.draft.materia.trim()) {
+                    errors.materia = "Inserisci la materia (es. Matematica o Pausa).";
+                }
+
+                const start = this.getDraftDateTime("start");
+                const end = this.getDraftDateTime("end");
+
+                if (!this.draft.startDate && !this.draft.startTime) {
+                    errors.start = "Inserisci data e ora di inizio (es. 2026-12-21 16:00).";
+                } else if (!start) {
+                    errors.start = "Data e ora di inizio non valide: usa il formato ISO a 24 ore AAAA-MM-GG HH:MM (es. 2026-12-21 16:00).";
+                }
+
+                if (!this.draft.endDate && !this.draft.endTime) {
+                    errors.end = "Inserisci data e ora di fine (es. 2026-12-21 17:00).";
+                } else if (!end) {
+                    errors.end = "Data e ora di fine non valide: usa il formato ISO a 24 ore AAAA-MM-GG HH:MM (es. 2026-12-21 17:00).";
+                } else if (start && end <= start) {
+                    errors.end = "La fine deve essere successiva all'inizio.";
+                }
+
+                this.errors = errors;
+                return Object.keys(errors).length === 0;
+            },
+            async persistSlots(dtos) {
+                const response = await fetch("update", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(dtos)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                return response.json();
+            },
+            highlightSlot(id) {
+                this.highlightedId = id;
+                setTimeout(() => {
+                    document.getElementById(`slot-row-${id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 50);
+                setTimeout(() => {
+                    if (this.highlightedId === id) {
+                        this.highlightedId = null;
+                    }
+                }, 3000);
+            },
+            async submitModal() {
+                if (this.saving) return;
+                if (!this.validateDraft()) return;
+
+                const isNew = this.editingId === null;
+                const dto = {
+                    id: isNew ? -1 : this.editingId,
+                    startDateTime: this.getDraftDateTime("start").toISOString(),
+                    endDateTime: this.getDraftDateTime("end").toISOString(),
+                    materia: this.draft.materia.trim(),
+                    argomento: this.draft.argomento.trim(),
+                    deleted: false
+                };
+
+                this.saving = true;
+                this.modalError = "";
+                this.saveStatus = "saving";
+
+                try {
+                    const savedSlots = await this.persistSlots([dto]);
+                    const saved = savedSlots.find(s =>
+                        new Date(s.startDateTime).getTime() === new Date(dto.startDateTime).getTime() &&
+                        new Date(s.endDateTime).getTime() === new Date(dto.endDateTime).getTime()
+                    ) || savedSlots[0] || dto;
+
+                    if (isNew) {
+                        const slot = {
+                            id: saved.id,
+                            startDateTime: dto.startDateTime,
+                            endDateTime: dto.endDateTime,
+                            materia: dto.materia,
+                            argomento: dto.argomento
+                        };
+                        this.slots.push(slot);
+                        this.sortSlots();
+                        this.lastSavedAt = new Date();
+                        this.hideModal(false);
+                        this.highlightSlot(slot.id);
+                    } else {
+                        const slot = this.slots.find(s => s.id === this.editingId);
+                        if (slot) {
+                            slot.startDateTime = dto.startDateTime;
+                            slot.endDateTime = dto.endDateTime;
+                            slot.materia = dto.materia;
+                            slot.argomento = dto.argomento;
+                        }
+                        this.sortSlots();
+                        const editedId = dto.id;
+                        this.lastSavedAt = new Date();
+                        this.hideModal(false);
+                        this.highlightSlot(editedId);
+                    }
+
+                    this.saveStatus = "saved";
+                } catch (error) {
+                    console.error("Failed to save:", error);
+                    this.modalError = "Impossibile salvare la riga. Controlla la connessione e riprova.";
+                    this.saveStatus = "error";
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            /* ---------- Delete ---------- */
+            async deleteSlot(slot) {
+                const label = `${slot.materia || "slot"} — ${this.formatDateTime(slot.startDateTime)} – ${this.formatDateTime(slot.endDateTime)}`;
+                if (!confirm(`Eliminare questa riga?\n${label}`)) {
+                    return;
+                }
+
+                // Rows saved through the modal always have a real id,
+                // but guard anyway: unsaved rows only exist locally.
                 if (slot.id === -1) {
                     this.slots = this.slots.filter(s => s !== slot);
                     return;
                 }
 
                 slot.deleted = true;
-                slot.dirty = true;
+                this.saveStatus = "saving";
 
-                this.scheduleSave();
+                try {
+                    await this.persistSlots([{
+                        id: slot.id,
+                        startDateTime: slot.startDateTime,
+                        endDateTime: slot.endDateTime,
+                        materia: slot.materia,
+                        argomento: slot.argomento,
+                        deleted: true
+                    }]);
+                    this.slots = this.slots.filter(s => s.id !== slot.id);
+                    this.lastSavedAt = new Date();
+                    this.saveStatus = "saved";
+                } catch (error) {
+                    console.error("Failed to delete:", error);
+                    slot.deleted = false;
+                    this.saveStatus = "error";
+                    alert("Impossibile eliminare la riga. Riprova.");
+                }
             },
             logout() {
                 fetch("/pianostudio/logout", {
