@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <!-- Embedded app icon as an icon-theme resource tree, so
+       gtk_icon_theme_add_resource_path() can resolve the app id even when
+       running from the build tree (before ./install.sh). -->
+  <gresource prefix="/net/ccond/pianostudio/icons">
+    <file alias="512x512/apps/net.ccond.pianostudio.png">pianostudio-client.png</file>
+  </gresource>
+</gresources>

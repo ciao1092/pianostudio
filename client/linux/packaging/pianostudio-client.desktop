@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Piano di studio
+Name[it]=Piano di studio
+Comment=Study plan client for ccond.net/pianostudio
+Comment[it]=Client del piano di studio (ccond.net/pianostudio)
+Exec=pianostudio-client
+Icon=pianostudio-client
+Terminal=false
+Categories=Education;
+Keywords=studio;piano;study;planner;
+StartupWMClass=net.ccond.pianostudio
+StartupNotify=true

@@ -1,0 +1,168 @@
+# Piano di studio — Linux desktop client (C / GTK4)
+
+A native Linux desktop client (written in **C**, GTK 4) for the Piano di
+Studio server at <https://ccond.net/pianostudio/>.
+
+It mirrors the web app (`static/index.html`, `attuale.html`, `edit.html`):
+
+- **Oggi** — day view with date navigation, current-slot highlighting,
+  live countdown, and the “Mostra terminati” filter (only meaningful for today).
+- **Adesso** — current slot, next slot, and the one after, with remaining time.
+- **Modifica** — full slot table with search, show-past filter, add/edit
+  editor (materia completion from existing materie, integrated calendar,
+  duration presets 30/45/60/90/120 min, overlap warning, validation) and
+  delete confirmation.
+- Live clock (Italian), 1-second countdown refresh, slot refresh every 120 s
+  (same as the web pages), and a manual refresh button.
+
+## Requirements
+
+Build-time (Fedora names; Debian/Ubuntu equivalents in parentheses):
+
+- `gcc`, `meson`, `ninja-build`
+- `gtk4-devel` (`libgtk-4-dev`), `json-glib-devel` (`libjson-glib-dev`),
+  `libcurl-devel` (`libcurl4-openssl-dev`)
+
+Runtime: GTK 4 (≥ 4.10), JSON-GLib and libcurl — present by default on most
+GNOME-based and Fedora/Ubuntu desktop installs. Works on X11 and Wayland.
+
+## Build & run
+
+```sh
+cd client/linux
+./build.sh                     # or: meson setup build && ninja -C build
+./build/pianostudio-client
+```
+
+## Install
+
+```sh
+./install.sh                   # user install to ~/.local
+PREFIX=/usr/local ./install.sh # system install (may need sudo)
+```
+
+This installs the binary, a `Piano di studio` desktop entry
+(`packaging/pianostudio-client.desktop`) and the 512×512 icon
+(same artwork as the web app’s `static/icon.png`), under both
+`pianostudio-client` and the application-id name
+`net.ccond.pianostudio` (Wayland shells look icons up by app id).
+The icon is also embedded as a GResource, so the header-bar icon
+shows even when running uninstalled from the build tree.
+
+Rendering note: the app defaults to GTK’s Cairo renderer
+(`GSK_RENDERER=cairo`) unless the environment already sets it — the
+Vulkan renderer leaves stale fragments on some Wayland compositors
+(niri/WLroots) when lists are rebuilt, and the GL renderer leaves
+ghost glyph fragments above labels after layout shifts (e.g. when
+validation errors appear in the slot editor).
+
+## RPM package (Fedora)
+
+Build an installable RPM (plus source RPM) with:
+
+```sh
+./make-rpm.sh           # output in dist/
+```
+
+Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
+`json-glib-devel`, `libcurl-devel`.
+
+```sh
+sudo dnf install ./dist/pianostudio-client-1.0.0-1.fc45.x86_64.rpm
+```
+
+The package installs `/usr/bin/pianostudio-client`, the desktop entry in
+`/usr/share/applications` and the icons in
+`/usr/share/icons/hicolor/512x512/apps` (`pianostudio-client.png` and
+`net.ccond.pianostudio.png`). The RPM is unsigned; if your system enforces
+signature checks, install with `sudo dnf install --nogpgcheck ./dist/…rpm`
+or sign it with `rpm --addsign` using your own key. Rebuild for another
+Fedora release with `DIST=.fc44 ./make-rpm.sh`.
+
+## Login & sessions
+
+- **Local login (default):** username (prefilled `admin`, as on the web
+  login page) + the 6-digit PIN, via `POST /login`. The server’s
+  `pianostudio-auth` session cookie is stored and reused; at startup it is
+  validated with `GET /auth-status`. Optional “Ricorda accesso” stores the
+  PIN as well so an expired cookie can be renewed automatically.
+- **Nextcloud (OIDC) login:** under the collapsed **Other options**
+  section on the login screen. The button opens
+  `https://ccond.net/pianostudio/login/nextcloud` in the default browser;
+  the session cookie is issued to the browser in that flow, so to use the
+  Nextcloud session in this app, copy the `pianostudio-auth` cookie value
+  (DevTools F12 → Storage/Application → Cookies → `https://ccond.net`) and
+  paste it into **Accedi con cookie** in the same section — a bare value,
+  a `pianostudio-auth=…` pair, or a full `Cookie:` header are all accepted,
+  and the app validates it against `/auth-status` before entering. Large
+  tickets are sent by ASP.NET as **chunked cookies**
+  (`pianostudio-auth=chunks-N` plus `pianostudio-authC1…CN`): paste all of
+  those rows together (or the whole `Cookie:` header) and they are
+  reassembled automatically. The validated cookie is then persisted like a
+  PIN-login session, and renewals (the cookie is sliding) are saved back
+  automatically. **Apri la versione web** in that section simply opens the
+  web app in the browser.
+
+Settings and session live in
+`$XDG_CONFIG_HOME/pianostudio-client/config.ini`
+(fallback `~/.config/pianostudio-client/config.ini`), written with `0600`
+permissions when a cookie/PIN is saved. Delete that file to forget the
+saved session. The server URL is editable on the login screen (default
+`https://ccond.net/pianostudio/`), so the client can also talk to a
+self-hosted instance.
+
+## Headless check (`--probe`)
+
+```sh
+./build/pianostudio-client --probe
+PIANOSTUDIO_PASSWORD=123456 ./build/pianostudio-client --probe
+```
+
+Verifies, without a GUI: saved-session validity (or a fresh login when
+`PIANOSTUDIO_PASSWORD` is set), then prints the user JSON and the slot
+count. Environment overrides: `PIANOSTUDIO_BASE_URL`,
+`PIANOSTUDIO_USERNAME`, `PIANOSTUDIO_PASSWORD`. Exit code 0 = OK.
+
+## Server API used
+
+Base URL `https://ccond.net/pianostudio/` (trailing slash normalized).
+Redirects are never followed by the client: an auth redirect is treated
+as “session expired” rather than parsed as a login page.
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/login` | `POST {username, password}` | 200 + `Set-Cookie: pianostudio-auth=…`, 401 on bad credentials |
+| `/auth-status` | `GET` | 200 iff the session cookie is valid |
+| `/user` | `GET` | `{userName, fullName, local}` |
+| `/pianostudio.json` | `GET` | `[{id, startDateTime, endDateTime, materia, argomento}]` |
+| `/update` | `POST [SlotUpdateDto]` | create (`id=-1`), edit, or delete (`deleted:true`); returns saved items with new ids |
+| `/logout` | `POST` | ends the local session |
+
+**Dates:** the server stores naive local wall-clock datetimes
+(`2026-12-21T16:00:00`, no timezone) and the web client interprets them
+as local time. This client does the same in both directions — it reads
+them as local wall-clock times and sends naive local values on update —
+so a slot shows the same time in the web app and here.
+
+## Layout
+
+```
+client/linux/
+├── meson.build
+├── build.sh / install.sh
+├── packaging/                 .desktop entry + icon
+└── src/
+    ├── main.c                 app entry, --probe/--help
+    ├── app.c/.h               window, session flow, async orchestration
+    ├── login_view.c           login page
+    ├── day_view.c             “Oggi” tab
+    ├── now_view.c             “Adesso” tab
+    ├── edit_view.c            “Modifica” tab (table, search, delete)
+    ├── editor.c               add/edit slot dialog
+    ├── api_client.c/.h        libcurl transport (worker threads via GTask)
+    ├── config.c/.h            XDG config.ini (0600)
+    └── slots.c/.h             slot model, filtering, Italian formatting
+```
+
+Network calls run on worker threads (`GTask` + libcurl) so the UI stays
+responsive; results are applied on the main context.

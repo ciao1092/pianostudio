@@ -1,0 +1,125 @@
+#pragma once
+
+#include <gtk/gtk.h>
+
+#include "api_client.h"
+#include "config.h"
+#include "slots.h"
+
+G_BEGIN_DECLS
+
+/**
+ * Whole application state. Pointers in here are owned by the widget tree
+ * (except api/cfg/slots/selected_day, managed explicitly). The App itself
+ * lives for the life of the process.
+ */
+typedef struct {
+    GtkApplication *app;
+    GtkWidget *window;
+    ApiClient api;
+    Config cfg;
+    GArray *slots; /* Slot*, sorted by start then id */
+    gboolean busy;
+    gboolean slots_inflight;
+    gboolean logged_in;
+    gboolean timers_started;
+    gint seconds_since_refresh;
+
+    gchar *user_name;
+    gchar *full_name;
+    gboolean user_local;
+
+    GtkWidget *stack; /* "login" / "main" pages */
+
+    /* login page */
+    GtkWidget *login_base_url;
+    GtkWidget *login_username;
+    GtkWidget *login_password;
+    GtkWidget *login_remember;
+    GtkWidget *login_error;
+    GtkWidget *login_button;
+    GtkWidget *login_spinner;
+    GtkWidget *login_expander;
+    GtkWidget *login_cookie_text; /* GtkTextView for pasted cookie */
+
+    /* main page chrome */
+    GtkWidget *user_label;
+    GtkWidget *clock_label;
+    GtkWidget *refresh_button;
+    GtkWidget *banner;
+    GtkWidget *banner_label;
+    GtkWidget *save_status_label;
+    GtkWidget *notebook;
+
+    /* "Oggi" (day) page */
+    GtkWidget *day_list;
+    GtkWidget *day_heading;
+    GtkWidget *day_empty;
+    GtkWidget *day_show_past;
+    GtkWidget *day_prev_button;
+    GtkWidget *day_next_button;
+    GDateTime *selected_day; /* midnight, local */
+    gchar *day_signature;
+
+    /* "Adesso" (now) page */
+    GtkWidget *now_cur_subject;
+    GtkWidget *now_cur_topic;
+    GtkWidget *now_cur_range;
+    GtkWidget *now_cur_remaining;
+    GtkWidget *now_next_subject;
+    GtkWidget *now_next_topic;
+    GtkWidget *now_next_range;
+    GtkWidget *now_after_box;
+    GtkWidget *now_after_subject;
+    GtkWidget *now_after_topic;
+    GtkWidget *now_after_range;
+
+    /* "Modifica" (edit) page */
+    GtkWidget *edit_list;
+    GtkWidget *edit_search;
+    GtkWidget *edit_show_past;
+    GtkWidget *edit_empty_label;
+    GtkWidget *edit_count_label;
+} App;
+
+/* Construction (app.c + view builders) */
+void app_build_ui(App *app);
+GtkWidget *login_view_build(App *app);
+GtkWidget *day_view_build(App *app);
+GtkWidget *now_view_build(App *app);
+GtkWidget *edit_view_build(App *app);
+
+/* Session flow */
+void app_try_restore(App *app);
+void app_start_login(App *app);
+void app_start_login_silent(App *app);
+void app_start_login_with_cookie(App *app);
+void app_logout(App *app);
+void app_enter_main(App *app);
+void app_show_login(App *app, const gchar *error_message);
+void app_handle_session_expired(App *app);
+
+/* Data */
+void app_refresh_slots(App *app);
+void app_perform_update(App *app, gint id, GDateTime *start, GDateTime *end,
+                        const gchar *materia, const gchar *argomento, gboolean deleted);
+void app_rebuild_all_lists(App *app);
+void app_set_banner(App *app, const gchar *message);
+void app_set_save_status(App *app, const gchar *message);
+void app_set_busy(App *app, gboolean busy);
+
+/* View refresh (implemented in the respective view files) */
+void app_day_rebuild(App *app);
+void app_day_tick(App *app);
+void app_now_refresh(App *app);
+void app_edit_rebuild(App *app);
+
+/* Helpers */
+void app_clear_listbox(GtkListBox *list);
+void app_open_in_browser(App *app, const gchar *url);
+GtkWidget *app_make_card(void);
+
+/* Editor dialog (editor.c): editing==NULL creates a new slot. */
+void editor_open(App *app, Slot *editing);
+
+G_END_DECLS
