@@ -1,5 +1,5 @@
 project('pianostudio-client', 'c',
-  version : '1.0.0',
+  version : '1.0.1',
   license : 'MIT',
   default_options : [
     'c_std=c11',
@@ -26,6 +26,7 @@ sources = files(
   'src/login_view.c',
   'src/day_view.c',
   'src/now_view.c',
+  'src/fullscreen_view.c',
   'src/edit_view.c',
   'src/editor.c',
   'src/api_client.c',

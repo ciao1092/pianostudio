@@ -4,7 +4,7 @@
 %global _build_id_links none
 
 Name:           pianostudio-client
-Version:        1.0.0
+Version:        1.0.1
 Release:        1%{?dist}
 Summary:        Desktop client for Piano di Studio
 
@@ -47,5 +47,8 @@ chunked cookies).
 %{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
 
 %changelog
+* Mon Dec 21 2026 Carlo <carlo.condo@outlook.com> - 1.0.1-1
+- Bump version for in-place upgrade
+
 * Mon Dec 21 2026 Carlo <carlo.condo@outlook.com> - 1.0.0-1
 - Initial package

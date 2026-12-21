@@ -30,6 +30,41 @@ typedef struct {
     gboolean user_local;
 
     GtkWidget *stack; /* "login" / "main" pages */
+    GtkWidget *header_bar;
+    GtkWidget *main_inner_stack; /* "normal" / "fullscreen" inside main page */
+
+    /* Fullscreen dashboard (shown when the window is fullscreen) */
+    GtkCssProvider *fs_css_provider;
+    gdouble fs_ui_scale;
+    gdouble fs_progress_fraction;
+    gboolean fs_current_is_pausa;
+    gint cursor_timer;
+    gboolean cursor_hidden;
+    GtkWidget *fs_root;
+    GtkWidget *fs_date_label;
+    GtkWidget *fs_clock_label;
+    GtkWidget *fs_user_label;
+    GtkWidget *fs_banner;
+    GtkWidget *fs_banner_label;
+    GtkWidget *fs_content;
+    GtkWidget *fs_cur_card;
+    GtkWidget *fs_cur_subject;
+    GtkWidget *fs_cur_topic;
+    GtkWidget *fs_cur_range;
+    GtkWidget *fs_cur_remaining_row;
+    GtkWidget *fs_cur_remaining_value;
+    GtkWidget *fs_cur_progress;
+    GtkWidget *fs_next_card;
+    GtkWidget *fs_next_subject;
+    GtkWidget *fs_next_topic;
+    GtkWidget *fs_next_range;
+    GtkWidget *fs_after_card;
+    GtkWidget *fs_after_subject;
+    GtkWidget *fs_after_topic;
+    GtkWidget *fs_after_range;
+    GtkWidget *fs_status_label;
+    GtkWidget *fs_spinner;
+    GtkWidget *fs_hint_label;
 
     /* login page */
     GtkWidget *login_base_url;
@@ -87,6 +122,7 @@ void app_build_ui(App *app);
 GtkWidget *login_view_build(App *app);
 GtkWidget *day_view_build(App *app);
 GtkWidget *now_view_build(App *app);
+GtkWidget *fullscreen_view_build(App *app);
 GtkWidget *edit_view_build(App *app);
 
 /* Session flow */
@@ -113,6 +149,14 @@ void app_day_rebuild(App *app);
 void app_day_tick(App *app);
 void app_now_refresh(App *app);
 void app_edit_rebuild(App *app);
+
+/* Fullscreen "Adesso" dashboard (fullscreen_view.c) */
+void app_fullscreen_init_css(App *app);
+void app_fullscreen_scale_update(App *app, gboolean force);
+void app_fullscreen_clock_refresh(App *app);
+void app_fullscreen_refresh(App *app);
+void app_fullscreen_set_refreshing(App *app, gboolean refreshing);
+void app_fullscreen_set_updated(App *app);
 
 /* Helpers */
 void app_clear_listbox(GtkListBox *list);

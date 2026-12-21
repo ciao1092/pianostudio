@@ -16,6 +16,11 @@ print_usage(const gchar *program)
     g_print("  %s --probe    verifica senza GUI: accesso, utente e slot\n", program);
     g_print("  %s --help     mostra questo messaggio\n", program);
     g_print("\n");
+    g_print("All’interno della GUI:\n");
+    g_print("  F11            attiva/disattiva lo schermo intero (dashboard Adesso)\n");
+    g_print("  Esc            esce dallo schermo intero\n");
+    g_print("  F5 / R         aggiorna gli slot nella dashboard a schermo intero\n");
+    g_print("\n");
     g_print("Variabili d’ambiente (solo per --probe, sovrascrivono la configurazione):\n");
     g_print("  PIANOSTUDIO_BASE_URL   es. https://ccond.net/pianostudio/\n");
     g_print("  PIANOSTUDIO_USERNAME   es. admin\n");

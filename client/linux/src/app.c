@@ -1,5 +1,6 @@
 #include "app.h"
 
+#include <gdk/gdkkeysyms.h>
 #include <json-glib/json-glib.h>
 #include <string.h>
 
@@ -50,12 +51,17 @@ app_open_in_browser(App *app, const gchar *url)
 void
 app_set_banner(App *app, const gchar *message)
 {
-    if (!app || !app->banner || !app->banner_label) return;
-    if (message && message[0] != '\0') {
-        gtk_label_set_text(GTK_LABEL(app->banner_label), message);
-        gtk_widget_set_visible(app->banner, TRUE);
-    } else {
-        gtk_widget_set_visible(app->banner, FALSE);
+    if (!app) return;
+    gboolean show = message && message[0] != '\0';
+    if (app->banner && app->banner_label) {
+        if (show)
+            gtk_label_set_text(GTK_LABEL(app->banner_label), message);
+        gtk_widget_set_visible(app->banner, show);
+    }
+    if (app->fs_banner && app->fs_banner_label) {
+        if (show)
+            gtk_label_set_text(GTK_LABEL(app->fs_banner_label), message);
+        gtk_widget_set_visible(app->fs_banner, show);
     }
 }
 
@@ -86,6 +92,174 @@ app_set_busy(App *app, gboolean busy)
     }
     if (app->login_button)
         gtk_widget_set_sensitive(app->login_button, !busy);
+}
+
+/* ------------------------------------------------------------ fullscreen / cursor */
+
+static gboolean
+app_is_fullscreen_dashboard(App *app)
+{
+    return app && app->window && app->logged_in &&
+           gtk_window_is_fullscreen(GTK_WINDOW(app->window));
+}
+
+static gboolean
+hide_cursor_cb(gpointer user_data)
+{
+    App *app = user_data;
+    app->cursor_timer = 0;
+    if (app_is_fullscreen_dashboard(app)) {
+        gtk_widget_set_cursor_from_name(app->window, "none");
+        app->cursor_hidden = TRUE;
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static void
+cursor_reset(App *app)
+{
+    if (!app) return;
+    if (app->cursor_timer) {
+        g_source_remove(app->cursor_timer);
+        app->cursor_timer = 0;
+    }
+    if (app->cursor_hidden && app->window) {
+        gtk_widget_set_cursor_from_name(app->window, NULL);
+        app->cursor_hidden = FALSE;
+    }
+}
+
+static void
+cursor_poke(App *app)
+{
+    if (!app || !app->window) return;
+    if (app->cursor_hidden) {
+        gtk_widget_set_cursor_from_name(app->window, NULL);
+        app->cursor_hidden = FALSE;
+    }
+    if (app->cursor_timer) {
+        g_source_remove(app->cursor_timer);
+        app->cursor_timer = 0;
+    }
+    if (app_is_fullscreen_dashboard(app))
+        app->cursor_timer = g_timeout_add_seconds(3, hide_cursor_cb, app);
+}
+
+static gboolean
+fs_scale_timeout_cb(gpointer user_data)
+{
+    App *app = user_data;
+    if (app_is_fullscreen_dashboard(app))
+        app_fullscreen_scale_update(app, TRUE);
+    return G_SOURCE_REMOVE;
+}
+
+/* Switches between the normal tabbed UI and the fullscreen "Adesso"
+   dashboard whenever the window's fullscreen state changes (F11, compositor
+   shortcut, WM button, ...). */
+static void
+app_update_fullscreen_view(App *app)
+{
+    if (!app || !app->window) return;
+    gboolean fullscreen = gtk_window_is_fullscreen(GTK_WINDOW(app->window));
+    gboolean show_fs = fullscreen && app->logged_in;
+
+    if (app->header_bar)
+        gtk_widget_set_visible(app->header_bar, !fullscreen);
+    if (app->main_inner_stack)
+        gtk_stack_set_visible_child_name(GTK_STACK(app->main_inner_stack),
+                                         show_fs ? "fullscreen" : "normal");
+    if (show_fs) {
+        app_fullscreen_clock_refresh(app);
+        app_fullscreen_refresh(app);
+        app_fullscreen_scale_update(app, TRUE);
+        cursor_poke(app);
+        g_timeout_add(250, fs_scale_timeout_cb, app);
+    } else {
+        cursor_reset(app);
+    }
+}
+
+static void
+on_window_fullscreened(GObject *object, GParamSpec *pspec, gpointer user_data)
+{
+    (void) object;
+    (void) pspec;
+    app_update_fullscreen_view(user_data);
+}
+
+static void
+on_window_map(GtkWidget *widget, gpointer user_data)
+{
+    (void) widget;
+    App *app = user_data;
+    app_update_fullscreen_view(app);
+    cursor_poke(app);
+}
+
+static void
+on_window_destroy(GtkWidget *widget, gpointer user_data)
+{
+    (void) widget;
+    App *app = user_data;
+    if (app->cursor_timer) {
+        g_source_remove(app->cursor_timer);
+        app->cursor_timer = 0;
+    }
+}
+
+static void
+toggle_fullscreen(App *app)
+{
+    if (!app || !app->window) return;
+    if (gtk_window_is_fullscreen(GTK_WINDOW(app->window)))
+        gtk_window_unfullscreen(GTK_WINDOW(app->window));
+    else
+        gtk_window_fullscreen(GTK_WINDOW(app->window));
+}
+
+static gboolean
+on_window_key_pressed(GtkEventControllerKey *controller, guint keyval,
+                      guint keycode, GdkModifierType state, gpointer user_data)
+{
+    (void) controller;
+    (void) keycode;
+    App *app = user_data;
+    cursor_poke(app);
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+
+    if (keyval == GDK_KEY_F11) {
+        toggle_fullscreen(app);
+        return TRUE;
+    }
+    if (keyval == GDK_KEY_Escape) {
+        if (app->window && gtk_window_is_fullscreen(GTK_WINDOW(app->window))) {
+            gtk_window_unfullscreen(GTK_WINDOW(app->window));
+            return TRUE;
+        }
+        return FALSE;
+    }
+    if (keyval == GDK_KEY_F5 && app->logged_in) {
+        app_refresh_slots(app);
+        return TRUE;
+    }
+    /* Letter shortcuts only on the fullscreen dashboard, never while typing. */
+    if (mods == 0 && app_is_fullscreen_dashboard(app) &&
+        (keyval == GDK_KEY_r || keyval == GDK_KEY_R)) {
+        app_refresh_slots(app);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void
+on_window_motion(GtkEventControllerMotion *controller, gdouble x, gdouble y,
+                 gpointer user_data)
+{
+    (void) controller;
+    (void) x;
+    (void) y;
+    cursor_poke(user_data);
 }
 
 /* ------------------------------------------------------------ JSON parsing */
@@ -176,6 +350,7 @@ refresh_done(ApiResult *result, gpointer user_data)
     g_free(ctx);
 
     app->slots_inflight = FALSE;
+    app_fullscreen_set_refreshing(app, FALSE);
     app_capture_renewed_cookie(app, result);
 
     if (result->error) {
@@ -189,7 +364,7 @@ refresh_done(ApiResult *result, gpointer user_data)
     }
     if (result->status != 200) {
         if (!silent)
-            app_set_banner(app, "Impossibile caricare gli slot. Premere «Aggiorna» per riprovare.");
+            app_set_banner(app, "Impossibile caricare gli slot. Premere «Aggiorna» (o R) per riprovare.");
         return;
     }
 
@@ -197,6 +372,7 @@ refresh_done(ApiResult *result, gpointer user_data)
     if (app->slots) slots_free(app->slots);
     app->slots = new_slots;
     app->seconds_since_refresh = 0;
+    app_fullscreen_set_updated(app);
     if (!silent) app_set_banner(app, NULL);
     app_rebuild_all_lists(app);
 }
@@ -207,6 +383,7 @@ app_refresh_slots_impl(App *app, gboolean silent)
     if (!app->logged_in) return;
     if (app->slots_inflight) return;
     app->slots_inflight = TRUE;
+    app_fullscreen_set_refreshing(app, TRUE);
     RefreshCtx *ctx = g_new0(RefreshCtx, 1);
     ctx->app = app;
     ctx->silent = silent;
@@ -255,6 +432,7 @@ fetch_user_done(ApiResult *result, gpointer user_data)
             text = g_strdup_printf("Benvenuto, %s%s", display,
                                     app->user_local ? " · utente locale" : "");
         if (app->user_label) gtk_label_set_text(GTK_LABEL(app->user_label), text);
+        if (app->fs_user_label) gtk_label_set_text(GTK_LABEL(app->fs_user_label), text);
         g_free(text);
     }
     g_object_unref(parser);
@@ -410,6 +588,7 @@ app_rebuild_all_lists(App *app)
 {
     app_day_rebuild(app);
     app_now_refresh(app);
+    app_fullscreen_refresh(app);
     app_edit_rebuild(app);
 }
 
@@ -428,6 +607,7 @@ app_show_login(App *app, const gchar *error_message)
             gtk_widget_set_visible(app->login_error, FALSE);
         }
     }
+    app_update_fullscreen_view(app);
 }
 
 void
@@ -668,6 +848,10 @@ tick_cb(gpointer user_data)
     g_date_time_unref(now);
 
     app_now_refresh(app);
+    app_fullscreen_clock_refresh(app);
+    app_fullscreen_refresh(app);
+    if (app_is_fullscreen_dashboard(app))
+        app_fullscreen_scale_update(app, FALSE);
     app_day_tick(app);
 
     app->seconds_since_refresh++;
@@ -686,6 +870,9 @@ app_enter_main(App *app)
     app_set_banner(app, NULL);
     if (app->stack)
         gtk_stack_set_visible_child_name(GTK_STACK(app->stack), "main");
+    if (!app->slots && app->fs_status_label)
+        gtk_label_set_text(GTK_LABEL(app->fs_status_label), "Caricamento…");
+    app_update_fullscreen_view(app);
     if (!app->timers_started) {
         app->timers_started = TRUE;
         g_timeout_add_seconds(1, tick_cb, app);
@@ -713,6 +900,7 @@ logout_done(ApiResult *result, gpointer user_data)
     app->full_name = NULL;
     app->user_local = FALSE;
     if (app->user_label) gtk_label_set_text(GTK_LABEL(app->user_label), "");
+    if (app->fs_user_label) gtk_label_set_text(GTK_LABEL(app->fs_user_label), "");
     app_show_login(app, NULL);
     if (app->login_password)
         gtk_editable_set_text(GTK_EDITABLE(app->login_password), "");
@@ -771,6 +959,7 @@ void
 app_build_ui(App *app)
 {
     apply_css();
+    app_fullscreen_init_css(app);
 
     app->window = gtk_application_window_new(app->app);
     gtk_window_set_title(GTK_WINDOW(app->window), "Piano di studio");
@@ -784,8 +973,8 @@ app_build_ui(App *app)
     gtk_window_set_icon_name(GTK_WINDOW(app->window), "net.ccond.pianostudio");
     gtk_window_set_default_icon_name("net.ccond.pianostudio");
 
-    GtkWidget *header = gtk_header_bar_new();
-    gtk_window_set_titlebar(GTK_WINDOW(app->window), header);
+    app->header_bar = gtk_header_bar_new();
+    gtk_window_set_titlebar(GTK_WINDOW(app->window), app->header_bar);
 
     app->stack = gtk_stack_new();
     gtk_stack_set_transition_type(GTK_STACK(app->stack), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
@@ -849,6 +1038,33 @@ app_build_ui(App *app)
     gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), now_page, gtk_label_new("Adesso"));
     gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), edit_page, gtk_label_new("Modifica"));
 
-    gtk_stack_add_named(GTK_STACK(app->stack), main_box, "main");
+    /* Inner stack: normal tabbed client vs. fullscreen "Adesso" dashboard. */
+    app->main_inner_stack = gtk_stack_new();
+    gtk_stack_set_transition_type(GTK_STACK(app->main_inner_stack),
+                                  GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+    gtk_widget_set_vexpand(app->main_inner_stack, TRUE);
+    gtk_stack_add_named(GTK_STACK(app->main_inner_stack), main_box, "normal");
+    gtk_stack_add_named(GTK_STACK(app->main_inner_stack),
+                        fullscreen_view_build(app), "fullscreen");
+    gtk_stack_set_visible_child_name(GTK_STACK(app->main_inner_stack), "normal");
+
+    gtk_stack_add_named(GTK_STACK(app->stack), app->main_inner_stack, "main");
     gtk_stack_set_visible_child_name(GTK_STACK(app->stack), "login");
+
+    /* Keyboard: F11 toggles fullscreen, Esc leaves it, F5/R refreshes the
+       fullscreen dashboard (same keys as the standalone status app). */
+    GtkEventController *key = gtk_event_controller_key_new();
+    gtk_event_controller_set_propagation_phase(key, GTK_PHASE_CAPTURE);
+    g_signal_connect(key, "key-pressed", G_CALLBACK(on_window_key_pressed), app);
+    gtk_widget_add_controller(GTK_WIDGET(app->window), key);
+
+    GtkEventController *motion = gtk_event_controller_motion_new();
+    gtk_event_controller_set_propagation_phase(motion, GTK_PHASE_CAPTURE);
+    g_signal_connect(motion, "motion", G_CALLBACK(on_window_motion), app);
+    gtk_widget_add_controller(GTK_WIDGET(app->window), motion);
+
+    g_signal_connect(app->window, "notify::fullscreened",
+                     G_CALLBACK(on_window_fullscreened), app);
+    g_signal_connect(app->window, "map", G_CALLBACK(on_window_map), app);
+    g_signal_connect(app->window, "destroy", G_CALLBACK(on_window_destroy), app);
 }

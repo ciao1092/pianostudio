@@ -12,6 +12,12 @@ It mirrors the web app (`static/index.html`, `attuale.html`, `edit.html`):
   editor (materia completion from existing materie, integrated calendar,
   duration presets 30/45/60/90/120 min, overlap warning, validation) and
   delete confirmation.
+- **Schermo intero (F11 o fullscreen del compositor)** — the whole window
+  switches to the large “Studio in corso” status dashboard (current, next
+  and after slot, live countdown, slot progress bar, green pausa style,
+  error banner, auto-hiding cursor), scaled to the screen size. Press
+  `F11` again or `Esc` to return to the normal tabbed window; `R`/`F5`
+  refreshes immediately.
 - Live clock (Italian), 1-second countdown refresh, slot refresh every 120 s
   (same as the web pages), and a manual refresh button.
 
@@ -68,7 +74,7 @@ Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
 `json-glib-devel`, `libcurl-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.0-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.1-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
@@ -157,6 +163,7 @@ client/linux/
     ├── login_view.c           login page
     ├── day_view.c             “Oggi” tab
     ├── now_view.c             “Adesso” tab
+    ├── fullscreen_view.c      fullscreen “Studio in corso” dashboard (F11)
     ├── edit_view.c            “Modifica” tab (table, search, delete)
     ├── editor.c               add/edit slot dialog
     ├── api_client.c/.h        libcurl transport (worker threads via GTask)
