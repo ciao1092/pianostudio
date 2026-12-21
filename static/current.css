@@ -1,4 +1,6 @@
 @import url('button.css');
+@import url("navbar.css");
+@import url('x-cloak.css');
 
 body {
 	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

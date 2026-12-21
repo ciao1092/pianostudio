@@ -5,15 +5,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Piano di studio</title>
-    <link rel="stylesheet" href="current.css" />
-    <link rel="stylesheet" href="day.css" />
-    <link rel="icon" type="image/png" href="icon.png" />
-    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="/pianostudio/current.css" />
+    <link rel="stylesheet" href="/pianostudio/day.css" />
+    <link rel="icon" type="image/png" href="/pianostudio/icon.png" />
+    <link rel="manifest" href="/pianostudio/manifest.json" />
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
     <div class="container" x-data="studySchedule()" x-init="init()">
+        <nav class="navbar" x-show="user" x-cloak>
+            <span>
+                Welcome, <strong x-text="user.fullName"></strong>
+                <span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span>
+                <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
+            </span>
+
+            <button type="button" @click="logout()">
+                Logout<span x-show="!user.local"> from Nextcloud</span>
+            </button>
+        </nav>
+
         <h1>Piano di studio</h1>
 
         <div class="info-bar">
@@ -29,9 +41,8 @@
         </div> -->
 
         <div class="info-bar">
-            <a href="edit.html">
-                <button>Modifica</button>
-            </a>
+            <a href="/pianostudio/edit" class="button"><button>Modifica</button></a>
+            <!--button @click="logout()">Logout</button -->
         </div>
 
         <div class="date-picker">
@@ -90,6 +101,7 @@
                 currentDate: "",
                 currentTime: "",
                 selectedDate: "",
+                user: null,
                 showPastSlots: false, // Tracks the "Mostra terminati" state
                 now: new Date(),
 
@@ -97,6 +109,11 @@
                     this.setDefaultDate();
                     await this.loadSchedule();
                     this.update();
+
+                    var user_response = await fetch("/pianostudio/user");
+                    if (user_response.status == 200) {
+                        this.user = await user_response.json();
+                    }
 
                     // Update time and recalculate filters/remaining times every second
                     setInterval(() => {
@@ -117,7 +134,7 @@
                 },
 
                 async loadSchedule() {
-                    const response = await fetch("pianostudio.json");
+                    const response = await fetch("/pianostudio/pianostudio.json");
                     this.schedule = await response.json();
                     this.schedule.sort(
                         (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
@@ -236,6 +253,16 @@
 
                 isPausa(slot) {
                     return slot.materia.toLowerCase().includes("pausa");
+                },
+
+                logout() {
+                    fetch("/pianostudio/logout", {
+                        method: "POST"
+                    }).then((response) => {
+                        if (response.status == 200) {
+                            location.reload();
+                        }
+                    });
                 }
             };
         }

@@ -5,12 +5,27 @@
     <meta charset="UTF-8" />
     <title>Modifica Piano di studio</title>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="current.css" />
     <link rel="stylesheet" href="pianostudio.css" />
 </head>
 
 <body>
-    <div class="container">
-        <div x-data="pianoStudio()" x-init="init()">
+    <div x-data="pianoStudio()" x-init="init()">
+        <div class="container">
+            <nav class="navbar" x-show="user" x-cloak>
+                <span>
+                    Welcome, <strong x-text="user.fullName"></strong>
+                    <span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span>
+                    <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
+                </span>
+
+                <button type="button" @click="logout()">
+                    Logout<span x-show="!user.local"> from Nextcloud</span>
+                </button>
+            </nav>
+        </div>
+
+        <div>
             <h1>Modifica Piano di studio</h1>
 
             <div class="info-bar">
@@ -20,11 +35,9 @@
             </div>
 
             <div class="info-bar">
-                <a href=".">
-                    <button>Torna indietro</button>
-                </a>
+                <a href="/pianostudio"><button>Torna indietro</button></a>
+                <button @click="addSlot()">Aggiungi riga</button>
             </div>
-            <button @click="addSlot()">Aggiungi riga</button>
             <table>
                 <thead>
                     <tr>
@@ -85,11 +98,12 @@
             now: new Date(),
             currentDate: "",
             currentTime: "",
+            user: "",
             async init() {
                 try {
                     const authResponse = await fetch("auth-status");
                     if (!authResponse.ok) {
-                        location.href = "login.html";
+                        location.href = "login";
                         return;
                     }
 
@@ -99,6 +113,8 @@
                             event.returnValue = "";
                         }
                     });
+
+                    this.user = await (await fetch("user")).json();
 
                     setInterval(() => this.update(), 1000);
                     this.update();
@@ -205,7 +221,7 @@
                     .slice(0, 16);
             },
             addSlot() {
-                const start = new Date();
+                const start = new Date(this.now.getTime() + 60 * 60 * 1000);
                 const end = new Date(start.getTime() + 60 * 60 * 1000);
 
                 const slot = {
@@ -236,6 +252,15 @@
                 slot.dirty = true;
 
                 this.scheduleSave();
+            },
+            logout() {
+                fetch("/pianostudio/logout", {
+                    method: "POST"
+                }).then((response) => {
+                    if (response.status == 200) {
+                        location.reload();
+                    }
+                });
             }
         });
     </script>

@@ -25,11 +25,20 @@
     font-size: 1rem;
 }
 
+.form-group input[disabled] {
+	background-color: #555;
+}
+
+
 .error-message {
     color: #d32f2f;
     text-align: center;
     margin-top: 1rem;
 }
+
+/* .error-message::before {
+	content: "\00a0";
+} */
 
 .success-message {
     color: #2e7d32;
@@ -76,4 +85,315 @@
     .success-message {
         color: #66bb6a;
     }
+}
+
+button, input[type="button"] {
+	border: 2px solid #33333355;
+	border-radius: 6px;
+	background-color: #fff;
+	padding: 3px 7px;
+}
+
+button:hover, input[type="button"]:hover {
+	background-color: #00000010;
+}
+
+@media (prefers-color-scheme: dark) {
+	button, input[type="button"] {
+		background-color: #222;
+		color: #eee;
+		border-color: #ffffff33;
+	}
+
+	button:hover, input[type="button"]:hover {
+		background-color: #ffffff15;
+	}
+}
+
+body {
+	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	margin: 20px;
+	padding: 0;
+	background-color: white;
+	font-size: 0.95em;
+}
+
+button {
+	cursor: pointer;
+}
+
+.container {
+	max-width: 800px;
+	margin: 0 auto;
+}
+
+h1 {
+	text-align: center;
+	color: #2c3e50;
+	margin-bottom: 10px;
+	font-size: 2em;
+}
+
+
+.info-bar {
+	text-align: center;
+	font-size: 1em;
+	color: #555;
+	margin-bottom: 20px;
+}
+
+.current-time {
+	font-weight: bold;
+	color: #1976d2;
+}
+
+.slot-box {
+	border: 2px solid #333;
+	border-radius: 8px;
+	padding: 30px;
+	margin-bottom: 30px;
+	background: #fafafa;
+}
+
+.slot-box.current {
+	background: #e3f2fd;
+	border-color: #1976d2;
+}
+
+.slot-box.next {
+	background: #f9f9f9;
+}
+
+
+.slot-box.next2 {
+	background: #f9f9f9;
+	border-color: #ddd;
+	color: #888;
+}
+
+.slot-label {
+	font-size: 0.9em;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: #666;
+	margin-bottom: 15px;
+	font-weight: 600;
+}
+
+.slot-subject {
+	font-size: 2em;
+	font-weight: bold;
+	margin-bottom: 10px;
+}
+
+.slot-box.current .slot-subject {
+	color: #1976d2;
+}
+
+.slot-topic {
+	font-size: 1.1em;
+	color: #555;
+	margin-bottom: 20px;
+	line-height: 1.5;
+}
+
+.slot-time {
+	color: #666;
+}
+
+.time-remaining {
+	font-size: 1.5em;
+	font-weight: bold;
+	margin-top: 20px;
+	padding-top: 20px;
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+	color: #444;
+}
+
+.current .time-remaining {
+	color: #1976d2;
+}
+
+.empty-slot {
+	font-size: 1.1em;
+	color: #999;
+	font-style: italic;
+	text-align: center;
+	padding: 20px;
+}
+
+.slot-box.pausa:not(.current) {
+	/* background-color: #eee;
+	border-color: #999;
+	color: #999 !important; */
+	opacity: 50%;
+}
+
+.slot-box.pausa.current {
+	background-color: #19d28e3e;
+	border-color: #0dad73;
+}
+
+.slot-box.pausa.current .time-remaining,
+.slot-box.pausa.current .slot-subject {
+	color: #0dad73;
+}
+
+@media (prefers-color-scheme: dark) {
+	body {
+		background-color: #121212;
+		color: #e0e0e0;
+	}
+
+	h1 {
+		color: #90caf9;
+	}
+
+	.info-bar {
+		color: #aaa;
+	}
+
+	.current-time {
+		color: #64b5f6;
+	}
+
+	.slot-box {
+		background: #1e1e1e;
+		border-color: #555;
+	}
+
+	.slot-box.current {
+		background: #132f46;
+		border-color: #64b5f6;
+	}
+
+	.slot-box.next {
+		background: #1a1a1a;
+	}
+
+	.slot-box.next2 {
+		background: #181818;
+		border-color: #333;
+		color: #888;
+	}
+
+	.slot-label {
+		color: #aaa;
+	}
+
+	.slot-subject {
+		color: #f5f5f5;
+	}
+
+	.slot-box.current .slot-subject {
+		color: #64b5f6;
+	}
+
+	.slot-topic {
+		color: #bbb;
+	}
+
+	.slot-time {
+		color: #aaa;
+	}
+
+	.time-remaining {
+		border-top-color: rgba(255, 255, 255, 0.1);
+		color: #ddd;
+	}
+
+	.current .time-remaining {
+		color: #64b5f6;
+	}
+
+	.empty-slot {
+		color: #777;
+	}
+
+	.slot-box.pausa.current {
+		background-color: #0d3b2b;
+		border-color: #0dad73;
+	}
+
+	.slot-box.pausa.current .time-remaining,
+	.slot-box.pausa.current .slot-subject {
+		color: #4ddc9a;
+	}
+}
+
+.date-picker {
+    /* margin-bottom: 1.5rem; */
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.date-picker label {
+    font-weight: 600;
+}
+
+.date-picker input[type="date"],
+.date-picker input[type="datetime-local"] {
+    padding: 0.5rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    .date-picker label,
+    .checkbox-group label {
+        color: #ddd;
+    }
+
+    .date-picker input[type="date"],
+    .date-picker input[type="datetime-local"] {
+        background-color: #222;
+        color: #eee;
+        border-color: #555;
+    }
+
+    .date-picker input[type="date"]:focus,
+    .date-picker input[type="datetime-local"]:focus {
+        outline: 2px solid #64b5f6;
+        outline-offset: 1px;
+    }
+}
+
+.day-heading {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 1rem;
+    text-transform: capitalize;
+    margin-top: 2rem;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+}
+
+.checkbox-group input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+}
+
+.checkbox-group label {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+	.day-heading {
+		color: #e0e0e0;
+	}
+
+	.checkbox-group input[type="checkbox"] {
+		accent-color: #64b5f6;
+	}
 }

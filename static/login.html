@@ -6,8 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login - Piano di studio</title>
 
-    <link rel="stylesheet" href="current.css" />
-    <link rel="stylesheet" href="day.css" />
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
 
@@ -18,24 +16,39 @@
 
 <body>
     <div class="container" x-data="loginPage()">
+
         <h1>Piano di studio</h1>
+
+        <div class="info-bar">
+            <span x-text="currentDate"></span>
+            —
+            <span class="current-time" x-text="currentTime"></span>
+        </div>
 
         <div class="login-box">
             <form @submit.prevent="login">
                 <div class="form-group">
-                    <label for="username">Nome utente</label>
-                    <input id="username" type="text" x-model="username" autocomplete="username" required />
+                    <label hidden for="username">Nome utente</label>
+                    <input hidden id="username" type="text" x-model="username" autocomplete="username" required disabled />
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Password</label>
-                    <input id="password" type="password" x-model="password" autocomplete="current-password" required />
+                    <label for="password">Inserisci il PIN</label>
+                    <!--input id="password" type="password" x-model="password" autocomplete="current-password" required /-->
+                    <!--input id="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" x-model="password" autocomplete="one-time-code" required /-->
+                    <input id="password" type="password" inputmode="numeric" maxlength="6" x-model="password" autocomplete="one-time-code" />
                 </div>
 
                 <div class="login-actions">
                     <button type="submit" :disabled="loading">
                         <span x-show="!loading">Accedi</span>
                         <span x-show="loading">Accesso in corso...</span>
+                    </button>
+                </div>
+
+                <div class="login-actions">
+                    <button type="button" onclick="window.location.href='/pianostudio/login/nextcloud'">
+                        Accedi con Nextcloud
                     </button>
                 </div>
 
@@ -55,48 +68,83 @@
     <script>
         function loginPage() {
             return {
-                username: "",
+                username: "admin",
                 password: "",
                 loading: false,
                 error: "",
                 success: false,
+                currentDate: "",
+                currentTime: "",
+                now: new Date(),
+
+                init() {
+                    setInterval(() => {
+                        this.update();
+                    }, 1000);
+                    this.update();
+                },
+
+                update() {
+                    this.now = new Date();
+
+                    this.currentDate = this.now.toLocaleDateString("it-IT", {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                    });
+
+                    this.currentTime = this.now.toLocaleTimeString("it-IT");
+                },
 
                 async login() {
                     this.loading = true;
                     this.error = "";
                     this.success = false;
 
+                    if (!/^\d{6}$/.test(this.password)) {
+                        this.error = "Il PIN deve essere composto da 6 cifre.";
+                        this.loading = false;
+                        return;
+                    }
+
                     try {
                         const response = await fetch("/pianostudio/login", {
                             method: "POST",
                             headers: {
-                                "Content-Type": "application/json"
+                                "Content-Type": "application/json",
                             },
                             credentials: "include",
                             body: JSON.stringify({
                                 username: this.username,
-                                password: this.password
-                            })
+                                password: this.password,
+                            }),
                         });
 
                         if (!response.ok) {
-                            this.error = "Nome utente o password non validi.";
+                            this.error = "Credenziali non valide.";
+                            this.password = "";
                             return;
                         }
 
                         this.success = true;
 
                         setTimeout(() => {
-                            window.location.href = "edit.html";
+                            const params = new URLSearchParams(window.location.search);
+                            const returnUrl = params.get("ReturnUrl");
+
+                            if (returnUrl && returnUrl.startsWith("/")) {
+                                window.location.href = returnUrl;
+                            } else {
+                                window.location.href = ".";
+                            }
                         }, 500);
-                    }
-                    catch {
+                    } catch {
                         this.error = "Impossibile contattare il server.";
-                    }
-                    finally {
+                    } finally {
                         this.loading = false;
                     }
-                }
+                },
             };
         }
     </script>
