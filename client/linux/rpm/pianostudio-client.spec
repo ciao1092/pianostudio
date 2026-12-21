@@ -1,0 +1,51 @@
+# Don't create a separate debuginfo package for this small desktop client;
+# the debuginfo links would otherwise end up as unpackaged files.
+%global debug_package %{nil}
+%global _build_id_links none
+
+Name:           pianostudio-client
+Version:        1.0.0
+Release:        1%{?dist}
+Summary:        Desktop client for Piano di Studio
+
+License:        MIT
+URL:            https://ccond.net/pianostudio/
+Source0:        %{name}-%{version}.tar.gz
+
+BuildRequires:  gcc
+BuildRequires:  meson
+BuildRequires:  ninja-build
+BuildRequires:  pkgconfig(gtk4) >= 4.10
+BuildRequires:  pkgconfig(json-glib-1.0)
+BuildRequires:  pkgconfig(libcurl)
+
+Requires:       hicolor-icon-theme
+
+%description
+Native GTK 4 desktop client for the Piano di Studio study plan server at
+https://ccond.net/pianostudio/.
+
+It provides the day view ("Oggi"), the current and upcoming slots ("Adesso"),
+and the full editing table ("Modifica") with add, edit and delete slots.
+Login uses the local PIN or a Nextcloud session cookie (including ASP.NET
+chunked cookies).
+
+%prep
+%autosetup
+
+%build
+%meson
+%meson_build
+
+%install
+%meson_install
+
+%files
+%{_bindir}/pianostudio-client
+%{_datadir}/applications/pianostudio-client.desktop
+%{_datadir}/icons/hicolor/512x512/apps/pianostudio-client.png
+%{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
+
+%changelog
+* Mon Dec 21 2026 Carlo <carlo.condo@outlook.com> - 1.0.0-1
+- Initial package
