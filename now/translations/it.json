@@ -1,0 +1,40 @@
+{
+  "title": "Piano di Studio Now",
+  "settings": {
+    "url": {
+      "label": "URL del server",
+      "description": "URL di base dell'istanza Piano di Studio, comprensivo del percorso (ad esempio https://ccond.net/pianostudio/)."
+    },
+    "username": {
+      "label": "Nome utente",
+      "description": "Nome utente locale di Piano di Studio."
+    },
+    "password": {
+      "label": "Password",
+      "description": "Password locale di Piano di Studio."
+    }
+  },
+  "tooltip": {
+    "now": "Slot attuale",
+    "next": "Prossimo slot",
+    "topic": "Argomento",
+    "remaining": "Tempo rimanente",
+    "ends": "Fine",
+    "starts_in": "Inizia tra",
+    "starts": "Inizio",
+    "no_slot": "Nessuno slot successivo",
+    "error": "Errore"
+  },
+  "errors": {
+    "not_configured": "Configura URL, nome utente e password nelle impostazioni del plugin.",
+    "storage": "Impossibile accedere alla cartella dati del plugin",
+    "request_failed": "Impossibile avviare la richiesta",
+    "timeout": "Richiesta scaduta",
+    "network": "Errore di rete",
+    "invalid_credentials": "Accesso non riuscito: nome utente o password non validi",
+    "login_failed": "Accesso non riuscito (HTTP {status})",
+    "schedule_failed": "Impossibile caricare l'orario (HTTP {status})",
+    "read_failed": "Impossibile leggere la risposta dell'orario",
+    "parse_failed": "Risposta dell'orario non valida"
+  }
+}

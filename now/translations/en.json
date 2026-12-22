@@ -1,0 +1,40 @@
+{
+  "title": "Piano di Studio Now",
+  "settings": {
+    "url": {
+      "label": "Server URL",
+      "description": "Base URL of the Piano di Studio instance, including its path (for example https://ccond.net/pianostudio/)."
+    },
+    "username": {
+      "label": "Username",
+      "description": "Local Piano di Studio username."
+    },
+    "password": {
+      "label": "Password",
+      "description": "Local Piano di Studio password."
+    }
+  },
+  "tooltip": {
+    "now": "Current slot",
+    "next": "Next slot",
+    "topic": "Topic",
+    "remaining": "Remaining",
+    "ends": "Ends",
+    "starts_in": "Starts in",
+    "starts": "Starts",
+    "no_slot": "No upcoming slot",
+    "error": "Error"
+  },
+  "errors": {
+    "not_configured": "Configure URL, username and password in the plugin settings.",
+    "storage": "Cannot access plugin data directory",
+    "request_failed": "Could not start request",
+    "timeout": "Request timed out",
+    "network": "Network error",
+    "invalid_credentials": "Login failed: invalid username or password",
+    "login_failed": "Login failed (HTTP {status})",
+    "schedule_failed": "Could not load schedule (HTTP {status})",
+    "read_failed": "Could not read schedule response",
+    "parse_failed": "Invalid schedule response"
+  }
+}

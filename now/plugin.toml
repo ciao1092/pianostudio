@@ -1,0 +1,36 @@
+id = "ciao1092/now"
+name = "Piano di Studio Now"
+version = "1.0.0"
+plugin_api = 47
+author = "Carlo"
+license = "MIT"
+icon = "music"
+description = "Shows the current or next Piano di Studio slot with a live countdown."
+dependencies = ["curl"]
+tags = ["bar", "countdown", "education"]
+
+[[widget]]
+id = "now"
+entry = "now.luau"
+
+[[setting]]
+key = "url"
+type = "string"
+label_key = "settings.url.label"
+description_key = "settings.url.description"
+default = "https://ccond.net/pianostudio/"
+
+[[setting]]
+key = "username"
+type = "string"
+label_key = "settings.username.label"
+description_key = "settings.username.description"
+default = "admin"
+
+[[setting]]
+key = "password"
+type = "string"
+label_key = "settings.password.label"
+description_key = "settings.password.description"
+default = ""
+secret = true
