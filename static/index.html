@@ -7,13 +7,15 @@
     <title>Piano di studio</title>
     <link rel="stylesheet" href="/pianostudio/current.css" />
     <link rel="stylesheet" href="/pianostudio/day.css" />
+    <link rel="stylesheet" href="/pianostudio/fullscreen.css" />
     <link rel="icon" type="image/png" href="/pianostudio/icon.png" />
     <link rel="manifest" href="/pianostudio/manifest.json" />
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
-    <div class="container" x-data="studySchedule()" x-init="init()">
+    <div x-data="studySchedule()" x-init="init()">
+    <div class="container" x-show="!isFullscreen">
         <nav class="navbar" x-show="user" x-cloak>
             <span>
                 Welcome, <strong x-text="user.fullName"></strong>
@@ -44,6 +46,7 @@
 
         <div class="info-bar">
             <a href="/pianostudio/edit" class="button"><button>Modifica</button></a>
+            <button type="button" @click="toggleFullscreen()">Schermo intero</button>
             <!--button @click="logout()">Logout</button -->
         </div>
 
@@ -95,6 +98,88 @@
         </template>
     </div>
 
+    <!-- Fullscreen "Adesso" dashboard (shown automatically when the page is fullscreen) -->
+    <div class="fs-root" x-show="isFullscreen" x-cloak>
+        <header class="fs-header">
+            <div class="fs-title-box">
+                <div class="fs-app-title">Studio in corso</div>
+                <div class="fs-date" x-text="currentDate"></div>
+            </div>
+            <div class="fs-clock-box">
+                <div class="fs-clock" x-text="formatClock()"></div>
+                <div class="fs-user" x-text="fsUserText()"></div>
+            </div>
+        </header>
+
+        <template x-if="fsError">
+            <div class="fs-banner" role="alert" x-text="fsError"></div>
+        </template>
+
+        <main class="fs-content">
+            <!-- Current slot -->
+            <section class="fs-card fs-current" :class="{ 'fs-pausa': fsCurrent() && isPausa(fsCurrent()) }">
+                <div class="fs-label">Slot attuale</div>
+                <template x-if="fsCurrent()">
+                    <div>
+                        <div class="fs-cur-subject" x-text="fsCurrent().materia"></div>
+                        <div class="fs-cur-topic" x-show="(fsCurrent().argomento || '').length > 0"
+                            x-text="fsCurrent().argomento"></div>
+                        <div class="fs-cur-range" x-text="formatTimeRange(fsCurrent())"></div>
+                        <div class="fs-remaining-row">
+                            <span class="fs-remaining-caption">Tempo rimanente:</span>
+                            <span class="fs-remaining-value"
+                                x-text="formatCountdown(fsRemainingSeconds())"></span>
+                        </div>
+                        <div class="fs-progress" role="progressbar" aria-label="Avanzamento slot attuale"
+                            aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(fsProgressPercent())">
+                            <div class="fs-progress-fill" :style="`width: ${fsProgressPercent()}%`"></div>
+                        </div>
+                    </div>
+                </template>
+                <template x-if="!fsCurrent()">
+                    <div class="fs-cur-subject fs-empty" x-text="loaded ? 'Nessuno slot in corso' : 'Caricamento…'"></div>
+                </template>
+            </section>
+
+            <!-- Next slot -->
+            <section class="fs-card fs-next" :class="{ 'fs-pausa-dim': fsNext() && isPausa(fsNext()) }">
+                <div class="fs-label">Slot successivo</div>
+                <template x-if="fsNext()">
+                    <div>
+                        <div class="fs-next-subject" x-text="fsNext().materia"></div>
+                        <div class="fs-next-topic" x-show="(fsNext().argomento || '').length > 0"
+                            x-text="fsNext().argomento"></div>
+                        <div class="fs-next-range" x-text="formatTimeRange(fsNext())"></div>
+                    </div>
+                </template>
+                <template x-if="!fsNext()">
+                    <div class="fs-next-subject fs-empty"
+                        x-text="loaded ? 'Nessuno slot successivo' : 'Caricamento…'"></div>
+                </template>
+            </section>
+
+            <!-- Slot after next -->
+            <section class="fs-card fs-after" x-show="fsAfter()"
+                :class="{ 'fs-pausa-dim': fsAfter() && isPausa(fsAfter()) }">
+                <div class="fs-label">Dopo…</div>
+                <template x-if="fsAfter()">
+                    <div>
+                        <div class="fs-after-subject" x-text="fsAfter().materia"></div>
+                        <div class="fs-after-topic" x-show="(fsAfter().argomento || '').length > 0"
+                            x-text="fsAfter().argomento"></div>
+                        <div class="fs-after-range" x-text="formatTimeRange(fsAfter())"></div>
+                    </div>
+                </template>
+            </section>
+        </main>
+
+        <footer class="fs-footer">
+            <div class="fs-status" x-text="fsStatusText()"></div>
+            <div class="fs-hint">F11 o Esc per uscire · R aggiorna</div>
+        </footer>
+    </div>
+    </div>
+
     <script>
         function studySchedule() {
             return {
@@ -107,8 +192,16 @@
                 showPastSlots: false, // Tracks the "Mostra terminati" state
                 now: new Date(),
 
+                // Fullscreen "Adesso" dashboard
+                isFullscreen: false,
+                loaded: false,
+                fsError: "",
+                lastUpdated: null,
+
                 async init() {
                     this.setDefaultDate();
+                    this.installFullscreenWatchers();
+                    this.syncFullscreen();
                     await this.loadSchedule();
                     this.update();
 
@@ -127,6 +220,91 @@
                     }, 120000);
                 },
 
+                /* ---------- fullscreen detection: Fullscreen API (button),
+                   PWA display-mode:fullscreen and browser-native F11
+                   (viewport filling the whole screen) ---------- */
+                installFullscreenWatchers() {
+                    this._onFullscreenChange = () => this.syncFullscreen();
+                    document.addEventListener("fullscreenchange", this._onFullscreenChange);
+                    document.addEventListener("webkitfullscreenchange", this._onFullscreenChange);
+                    window.addEventListener("resize", this._onFullscreenChange);
+                    window.addEventListener("orientationchange", this._onFullscreenChange);
+
+                    if (window.matchMedia) {
+                        this._fullscreenMedia = window.matchMedia("(display-mode: fullscreen)");
+                        if (this._fullscreenMedia.addEventListener) {
+                            this._fullscreenMedia.addEventListener("change", this._onFullscreenChange);
+                        } else if (this._fullscreenMedia.addListener) {
+                            this._fullscreenMedia.addListener(this._onFullscreenChange);
+                        }
+                    }
+
+                    window.addEventListener("keydown", (event) => {
+                        if (event.key === "F11") {
+                            // Native browser fullscreen has no DOM event; re-check after the resize.
+                            setTimeout(() => this.syncFullscreen(), 150);
+                            return;
+                        }
+                        if (!this.isFullscreen) return;
+                        const target = event.target;
+                        const tag = (target && target.tagName || "").toLowerCase();
+                        if (tag === "input" || tag === "textarea" || tag === "select" ||
+                            (target && target.isContentEditable)) return;
+                        if (!event.ctrlKey && !event.metaKey && !event.altKey &&
+                            (event.key === "r" || event.key === "R")) {
+                            event.preventDefault();
+                            this.loadSchedule();
+                        }
+                    });
+                },
+
+                detectFullscreen() {
+                    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+                    if (window.matchMedia &&
+                        window.matchMedia("(display-mode: fullscreen)").matches) return true;
+                    // Browser-native fullscreen (F11): the window fills the entire
+                    // screen. Check the viewport, with an outer-size fallback for
+                    // zoomed pages. A merely maximized window keeps its tab/URL bar,
+                    // so innerHeight stays below outerHeight and does not match.
+                    const sw = window.screen ? window.screen.width : 0;
+                    const sh = window.screen ? window.screen.height : 0;
+                    if (sw <= 0 || sh <= 0) return false;
+                    const viewportFills = window.innerWidth >= sw - 1 &&
+                        window.innerHeight >= sh - 1;
+                    const windowFills = window.outerWidth >= sw - 1 &&
+                        window.outerHeight >= sh - 1 &&
+                        window.innerHeight >= window.outerHeight - 8;
+                    return viewportFills || windowFills;
+                },
+
+                syncFullscreen() {
+                    const active = this.detectFullscreen();
+                    if (active === this.isFullscreen) return;
+                    this.isFullscreen = active;
+                    document.body.classList.toggle("fs-body", active);
+                    if (active) this.update();
+                },
+
+                async toggleFullscreen() {
+                    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                    try {
+                        if (fsEl) {
+                            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                            if (exit) await exit.call(document);
+                        } else {
+                            const root = document.documentElement;
+                            const request = root.requestFullscreen || root.webkitRequestFullscreen;
+                            if (request) {
+                                const result = request.call(root);
+                                if (result && result.catch) await result;
+                            }
+                        }
+                    } catch (error) {
+                        console.error("Schermo intero non disponibile:", error);
+                    }
+                    this.syncFullscreen();
+                },
+
                 setDefaultDate() {
                     const today = new Date();
                     const year = today.getFullYear();
@@ -136,12 +314,24 @@
                 },
 
                 async loadSchedule() {
-                    const response = await fetch("/pianostudio/pianostudio.json");
-                    this.schedule = await response.json();
-                    this.schedule.sort(
-                        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
-                    );
-                    this.filterSlots();
+                    try {
+                        const response = await fetch("/pianostudio/pianostudio.json");
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const slots = await response.json();
+                        slots.sort(
+                            (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                        );
+                        this.schedule = slots;
+                        this.loaded = true;
+                        this.fsError = "";
+                        this.lastUpdated = new Date();
+                        this.filterSlots();
+                    } catch (error) {
+                        console.error(error);
+                        this.fsError = "Impossibile caricare gli slot. Premi R per riprovare.";
+                    }
                 },
 
                 isToday() {
@@ -254,7 +444,105 @@
                 },
 
                 isPausa(slot) {
-                    return slot.materia.toLowerCase().includes("pausa");
+                    return !!slot && (slot.materia || "").toLowerCase().includes("pausa");
+                },
+
+                /* ---------- fullscreen "Adesso" dashboard helpers ---------- */
+                formatClock() {
+                    return this.now.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false,
+                    });
+                },
+
+                fsUserText() {
+                    if (!this.user) return "";
+                    const display = (this.user.fullName || "").trim() || this.user.userName || "";
+                    let text = display ? `Benvenuto, ${display}` : "";
+                    if (this.user.fullName && this.user.userName &&
+                        this.user.userName !== this.user.fullName) {
+                        text += ` (${this.user.userName})`;
+                    }
+                    if (this.user.local) text += " · utente locale";
+                    return text;
+                },
+
+                fsStatusText() {
+                    if (this.fsError) return this.fsError;
+                    if (!this.loaded) return "Caricamento…";
+                    if (!this.lastUpdated) return "Aggiornato";
+                    return `Aggiornato alle ${this.lastUpdated.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false,
+                    })}`;
+                },
+
+                fsCurrent() {
+                    return this.schedule.find((slot) => {
+                        const start = new Date(slot.startDateTime);
+                        const end = new Date(slot.endDateTime);
+                        return this.now >= start && this.now < end;
+                    }) ?? null;
+                },
+
+                fsNext() {
+                    const current = this.fsCurrent();
+                    const threshold = current ? new Date(current.endDateTime) : this.now;
+                    return this.schedule.find((slot) =>
+                        new Date(slot.startDateTime) >= threshold) ?? null;
+                },
+
+                fsAfter() {
+                    const next = this.fsNext();
+                    if (!next) return null;
+                    const threshold = new Date(next.endDateTime);
+                    return this.schedule.find((slot) =>
+                        new Date(slot.startDateTime) >= threshold) ?? null;
+                },
+
+                fsRemainingSeconds() {
+                    const current = this.fsCurrent();
+                    if (!current) return 0;
+                    return Math.max(0, Math.floor(
+                        (new Date(current.endDateTime) - this.now) / 1000));
+                },
+
+                formatCountdown(seconds) {
+                    seconds = Math.max(0, Math.floor(seconds));
+                    const h = Math.floor(seconds / 3600);
+                    const m = Math.floor((seconds % 3600) / 60);
+                    const s = seconds % 60;
+                    const pad = (num) => num.toString().padStart(2, "0");
+                    if (h) return `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+                    if (m) return `${pad(m)}m ${pad(s)}s`;
+                    return `${pad(s)}s`;
+                },
+
+                fsProgressPercent() {
+                    const current = this.fsCurrent();
+                    if (!current) return 0;
+                    const start = new Date(current.startDateTime).getTime();
+                    const end = new Date(current.endDateTime).getTime();
+                    const total = end - start;
+                    if (total <= 0) return 0;
+                    const fraction = (this.now.getTime() - start) / total;
+                    return Math.min(100, Math.max(0, fraction * 100));
+                },
+
+                formatTimeRange(slot) {
+                    if (!slot) return "";
+                    const start = new Date(slot.startDateTime);
+                    const end = new Date(slot.endDateTime);
+                    const fmt = (date) => date.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                    });
+                    return `${fmt(start)} - ${fmt(end)}`;
                 }
             };
         }

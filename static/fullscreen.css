@@ -1,0 +1,326 @@
+/* Fullscreen "Adesso" / "Studio in corso" dashboard, shown when the web
+   app is in fullscreen. Mirrors client/linux/src/fullscreen_view.c.
+   All sizes are in em relative to .fs-root's scale so the dashboard scales
+   with the viewport (base 16px at 1600x1080, clamped 0.6x..2.4x). */
+
+body.fs-body {
+    overflow: hidden;
+}
+
+.fs-root {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: auto;
+    background-color: #0a101b;
+    background-image: linear-gradient(140deg, #0f1a2e, #0a101b 55%, #0c1626);
+    color: #e8eef7;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
+    font-size: clamp(9.6px, min(1vw, 1.4815vh), 38.4px);
+    line-height: 1.25;
+}
+
+.fs-root *,
+.fs-root *::before,
+.fs-root *::after {
+    box-sizing: border-box;
+}
+
+/* ---- header ---- */
+.fs-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1em;
+    flex-shrink: 0;
+    padding: 1.5em 3em 1.125em 3em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.fs-title-box {
+    flex: 1;
+    min-width: 0;
+}
+
+.fs-app-title {
+    font-size: 2.75em;
+    font-weight: 800;
+    color: #f3f8ff;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.fs-date {
+    font-size: 1.4375em;
+    color: #93a7c4;
+    margin-top: 0.1em;
+}
+
+.fs-clock-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.fs-clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 3.875em;
+    font-weight: 800;
+    color: #7cc4ff;
+    letter-spacing: 0.03em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+.fs-user {
+    font-size: 1.125em;
+    color: #8ea3bf;
+    margin-top: 0.1em;
+}
+
+/* ---- banner ---- */
+.fs-banner {
+    margin: 0.75em 3em 0;
+    padding: 0.75em 1.25em;
+    border-radius: 0.75em;
+    background-color: rgba(224, 27, 36, 0.18);
+    border: 1px solid rgba(255, 125, 125, 0.45);
+    color: #ffc4bf;
+    font-size: 1.125em;
+    flex-shrink: 0;
+}
+
+/* ---- content / cards ---- */
+.fs-content {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 96.625em;
+    margin: 0 auto;
+    padding: 1.125em 3em 0.5em;
+}
+
+.fs-card {
+    border-radius: 1.25em;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background-color: rgba(255, 255, 255, 0.045);
+    padding: 1.625em 2em;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.fs-card.fs-current {
+    background-color: rgba(40, 116, 214, 0.18);
+    border-color: rgba(108, 182, 255, 0.42);
+    border-left: 0.625em solid #4da3ff;
+    padding: 1.5em 2.125em;
+    margin-bottom: 1em;
+}
+
+.fs-card.fs-next {
+    padding: 1.125em 1.75em;
+    margin-bottom: 0.875em;
+}
+
+.fs-card.fs-after {
+    padding: 0.875em 1.5em;
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.07);
+}
+
+.fs-card.fs-pausa-dim {
+    opacity: 0.55;
+}
+
+.fs-label {
+    font-size: 1em;
+    font-weight: 800;
+    letter-spacing: 0.1375em;
+    color: #9db3cf;
+    margin-bottom: 0.375em;
+    text-transform: uppercase;
+}
+
+.fs-card.fs-current .fs-label {
+    color: #a9d6ff;
+}
+
+/* ---- current slot ---- */
+.fs-cur-subject {
+    font-size: 5.25em;
+    font-weight: 800;
+    color: #7cc4ff;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+}
+
+.fs-cur-subject.fs-empty {
+    font-size: 2.375em;
+    font-weight: 600;
+    font-style: italic;
+    color: #8fa5c2;
+    letter-spacing: 0;
+}
+
+.fs-cur-topic {
+    font-size: 2.0625em;
+    font-weight: 500;
+    color: #d8e3f2;
+    margin-top: 0.125em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.fs-cur-range {
+    font-size: 1.4375em;
+    color: #9db3cf;
+    margin-top: 0.75em;
+}
+
+.fs-remaining-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.875em;
+    margin-top: 0.75em;
+}
+
+.fs-remaining-caption {
+    font-size: 1.5em;
+    font-weight: 600;
+    color: #b3c6df;
+}
+
+.fs-remaining-value {
+    font-size: 3.5em;
+    font-weight: 800;
+    color: #7cc4ff;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fs-progress {
+    height: 0.625em;
+    margin-top: 0.75em;
+    border-radius: 0.3125em;
+    background-color: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+}
+
+.fs-progress-fill {
+    height: 100%;
+    min-width: 0.625em;
+    border-radius: inherit;
+    background-color: rgba(107, 184, 255, 0.95);
+    transition: width 0.25s linear;
+}
+
+.fs-card.fs-current.fs-pausa {
+    background-color: rgba(13, 74, 53, 0.72);
+    border-color: rgba(77, 220, 154, 0.55);
+    border-left-color: #2bd690;
+}
+
+.fs-card.fs-current.fs-pausa .fs-label {
+    color: #9fe9c7;
+}
+
+.fs-card.fs-current.fs-pausa .fs-cur-subject,
+.fs-card.fs-current.fs-pausa .fs-remaining-value {
+    color: #4ddc9a;
+}
+
+.fs-card.fs-current.fs-pausa .fs-cur-topic {
+    color: #d2f1e2;
+}
+
+.fs-card.fs-current.fs-pausa .fs-cur-range,
+.fs-card.fs-current.fs-pausa .fs-remaining-caption {
+    color: #a3cdb9;
+}
+
+.fs-card.fs-current.fs-pausa .fs-progress-fill {
+    background-color: rgba(77, 220, 154, 0.95);
+}
+
+/* ---- next slot ---- */
+.fs-next-subject {
+    font-size: 2.75em;
+    font-weight: 700;
+    color: #f2f7ff;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.fs-next-subject.fs-empty {
+    font-size: 1.875em;
+    font-weight: 600;
+    font-style: italic;
+    color: #8fa5c2;
+}
+
+.fs-next-topic {
+    font-size: 1.5em;
+    color: #bccce1;
+    margin-top: 0.125em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.fs-next-range {
+    font-size: 1.25em;
+    color: #93a8c3;
+    margin-top: 0.5em;
+}
+
+/* ---- slot after next ---- */
+.fs-after-subject {
+    font-size: 1.9375em;
+    font-weight: 600;
+    color: #d8e3f2;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.fs-after-topic {
+    font-size: 1.25em;
+    color: #a3b6cf;
+    margin-top: 0.0625em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.fs-after-range {
+    font-size: 1.0625em;
+    color: #849ab6;
+    margin-top: 0.375em;
+}
+
+/* ---- footer ---- */
+.fs-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75em;
+    flex-shrink: 0;
+    padding: 0.5em 3em 0.875em;
+}
+
+.fs-status {
+    font-size: 1em;
+    color: #7f94b0;
+}
+
+.fs-hint {
+    font-size: 1em;
+    color: #6f84a0;
+    text-align: right;
+}
