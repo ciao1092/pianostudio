@@ -1,5 +1,5 @@
 project('pianostudio-client', 'c',
-  version : '1.0.1',
+  version : '1.0.2',
   license : 'MIT',
   default_options : [
     'c_std=c11',
@@ -13,6 +13,7 @@ gnome = import('gnome')
 gtk_dep = dependency('gtk4', version : '>=4.10')
 json_glib_dep = dependency('json-glib-1.0')
 curl_dep = dependency('libcurl')
+canberra_dep = dependency('libcanberra')
 
 # Embedded app icon (available even before installation into the icon theme).
 resources = gnome.compile_resources('pianostudio-client-resources',
@@ -32,10 +33,11 @@ sources = files(
   'src/api_client.c',
   'src/config.c',
   'src/slots.c',
+  'src/chime.c',
 )
 
 executable('pianostudio-client', sources + resources,
-  dependencies : [gtk_dep, json_glib_dep, curl_dep],
+  dependencies : [gtk_dep, json_glib_dep, curl_dep, canberra_dep],
   install : true,
 )
 

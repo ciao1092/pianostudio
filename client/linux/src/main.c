@@ -1,4 +1,5 @@
 #include "app.h"
+#include "chime.h"
 
 #include "pianostudio-client-resources.h"
 
@@ -213,6 +214,7 @@ main(int argc, char **argv)
     g_object_unref(gtk_app);
 
     api_client_clear(&app->api);
+    app_chime_cleanup(app);
     config_clear(&app->cfg);
     g_free(app);
     curl_global_cleanup();

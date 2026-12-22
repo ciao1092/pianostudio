@@ -1,4 +1,5 @@
 #include "app.h"
+#include "chime.h"
 
 #include <gdk/gdkkeysyms.h>
 #include <json-glib/json-glib.h>
@@ -597,6 +598,7 @@ app_show_login(App *app, const gchar *error_message)
 {
     app->logged_in = FALSE;
     app_set_busy(app, FALSE);
+    app_chime_reset(app);
     if (app->stack)
         gtk_stack_set_visible_child_name(GTK_STACK(app->stack), "login");
     if (app->login_error) {
@@ -845,7 +847,6 @@ tick_cb(gpointer user_data)
         g_free(time);
         g_free(long_date);
     }
-    g_date_time_unref(now);
 
     app_now_refresh(app);
     app_fullscreen_clock_refresh(app);
@@ -853,6 +854,8 @@ tick_cb(gpointer user_data)
     if (app_is_fullscreen_dashboard(app))
         app_fullscreen_scale_update(app, FALSE);
     app_day_tick(app);
+    app_chime_check(app, now);
+    g_date_time_unref(now);
 
     app->seconds_since_refresh++;
     if (app->seconds_since_refresh >= 120) {
@@ -959,6 +962,7 @@ void
 app_build_ui(App *app)
 {
     apply_css();
+    app_chime_init(app);
     app_fullscreen_init_css(app);
 
     app->window = gtk_application_window_new(app->app);

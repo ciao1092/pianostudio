@@ -4,7 +4,7 @@
 %global _build_id_links none
 
 Name:           pianostudio-client
-Version:        1.0.1
+Version:        1.0.2
 Release:        1%{?dist}
 Summary:        Desktop client for Piano di Studio
 
@@ -18,8 +18,10 @@ BuildRequires:  ninja-build
 BuildRequires:  pkgconfig(gtk4) >= 4.10
 BuildRequires:  pkgconfig(json-glib-1.0)
 BuildRequires:  pkgconfig(libcurl)
+BuildRequires:  pkgconfig(libcanberra)
 
 Requires:       hicolor-icon-theme
+Requires:       sound-theme-freedesktop
 
 %description
 Native GTK 4 desktop client for the Piano di Studio study plan server at
@@ -47,6 +49,9 @@ chunked cookies).
 %{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
 
 %changelog
+* Tue Dec 22 2026 Carlo <carlo.condo@outlook.com> - 1.0.2-1
+- Play a chime when a slot begins or ends (libcanberra / sound theme)
+
 * Mon Dec 21 2026 Carlo <carlo.condo@outlook.com> - 1.0.1-1
 - Bump version for in-place upgrade
 

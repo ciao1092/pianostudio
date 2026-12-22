@@ -24,6 +24,7 @@ typedef struct {
     gboolean logged_in;
     gboolean timers_started;
     gint seconds_since_refresh;
+    gpointer chime_state; /* internal (chime.c) */
 
     gchar *user_name;
     gchar *full_name;

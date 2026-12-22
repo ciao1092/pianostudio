@@ -20,6 +20,7 @@ It mirrors the web app (`static/index.html`, `attuale.html`, `edit.html`):
   refreshes immediately.
 - Live clock (Italian), 1-second countdown refresh, slot refresh every 120 s
   (same as the web pages), and a manual refresh button.
+- Plays a chime whenever a slot begins or ends (using the desktop sound theme).
 
 ## Requirements
 
@@ -27,10 +28,12 @@ Build-time (Fedora names; Debian/Ubuntu equivalents in parentheses):
 
 - `gcc`, `meson`, `ninja-build`
 - `gtk4-devel` (`libgtk-4-dev`), `json-glib-devel` (`libjson-glib-dev`),
-  `libcurl-devel` (`libcurl4-openssl-dev`)
+  `libcurl-devel` (`libcurl4-openssl-dev`), `libcanberra-devel`
+  (`libcanberra-gtk3-dev` / `libcanberra-dev`)
 
-Runtime: GTK 4 (≥ 4.10), JSON-GLib and libcurl — present by default on most
-GNOME-based and Fedora/Ubuntu desktop installs. Works on X11 and Wayland.
+Runtime: GTK 4 (≥ 4.10), JSON-GLib, libcurl and libcanberra (plus a sound
+theme such as `sound-theme-freedesktop` for the slot chime). Works on X11
+and Wayland.
 
 ## Build & run
 
@@ -71,10 +74,10 @@ Build an installable RPM (plus source RPM) with:
 ```
 
 Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
-`json-glib-devel`, `libcurl-devel`.
+`json-glib-devel`, `libcurl-devel`, `libcanberra-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.1-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.2-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
