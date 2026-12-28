@@ -19,12 +19,14 @@ typedef struct {
 
 /**
  * One HTTP round-trip result. `body` is the response text (may be empty),
- * `set_cookie` is the raw pianostudio-auth cookie value when the server
- * issued one, `error` is a human readable message on transport failure.
+ * `body_len` is its byte length (binary-safe), `set_cookie` is the raw
+ * pianostudio-auth cookie value when the server issued one,
+ * `error` is a human readable message on transport failure.
  */
 typedef struct {
     gint status;          /* HTTP status, 0 on transport error */
     gchar *body;
+    gsize body_len;       /* byte length of body (binary-safe; may exceed strlen) */
     gchar *set_cookie;    /* assembled "name=value[; name=value...]" auth
                              cookie(s) incl. ASP.NET chunks, or NULL */
     gchar *error;

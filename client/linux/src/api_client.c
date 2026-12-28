@@ -243,9 +243,11 @@ api_perform_snapshot(const gchar *url, const gchar *cookie, ApiMethod method, co
         long code = 0;
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
         result->status = (gint) code;
+        gsize len = sink.buffer ? sink.buffer->len : 0;
         g_free(result->body);
         result->body = g_string_free(sink.buffer, FALSE);
         sink.buffer = NULL;
+        result->body_len = len;
         result->set_cookie = assemble_auth_cookie(sink.auth_cookies);
     }
 

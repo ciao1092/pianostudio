@@ -4,7 +4,7 @@
 %global _build_id_links none
 
 Name:           pianostudio-client
-Version:        1.0.6
+Version:        1.0.7
 Release:        1%{?dist}
 Summary:        Desktop client for Piano di Studio
 
@@ -49,6 +49,9 @@ with a local PIN fallback.
 %{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
 
 %changelog
+* Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.7-1
+- Show the user avatar (profile picture or initial) in the main toolbar
+
 * Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.6-1
 - Automatically check GitHub for client updates and link to the new release
 

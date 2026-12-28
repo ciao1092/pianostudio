@@ -28,7 +28,9 @@ typedef struct {
 
     gchar *user_name;
     gchar *full_name;
+    gchar *user_picture;
     gboolean user_local;
+    gboolean user_picture_requested;
 
     GtkWidget *stack; /* "login" / "main" pages */
     GtkWidget *header_bar;
@@ -91,6 +93,9 @@ typedef struct {
 
     /* main page chrome */
     GtkWidget *user_label;
+    GtkWidget *user_avatar;         /* avatar box (picture or initial) */
+    GtkWidget *user_avatar_image;   /* GtkImage with the profile picture, or NULL */
+    GtkWidget *user_avatar_initial; /* GtkLabel with the initial, or NULL */
     GtkWidget *clock_label;
     GtkWidget *refresh_button;
     GtkWidget *banner;

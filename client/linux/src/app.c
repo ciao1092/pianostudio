@@ -6,9 +6,12 @@
 #include <json-glib/json-glib.h>
 #include <string.h>
 
+#include <ctype.h>
+
 /* ------------------------------------------------------------ small helpers */
 
 static void app_capture_renewed_cookie(App *app, const ApiResult *result);
+static void app_update_user_avatar(App *app);
 
 void
 app_clear_listbox(GtkListBox *list)
@@ -480,6 +483,86 @@ app_refresh_slots(App *app)
     app_refresh_slots_impl(app, FALSE);
 }
 
+/* ------------------------------------------------------------ user avatar */
+
+static const gchar *
+app_display_name(const App *app)
+{
+    if (app->full_name && app->full_name[0])
+        return app->full_name;
+    if (app->user_name && app->user_name[0])
+        return app->user_name;
+    return NULL;
+}
+
+/* Downloads the profile picture through the server proxy
+   ("user/picture") once per login and shows it in the avatar; on any
+   failure (local user, network error, not an image) the avatar falls
+   back to the initial. */
+static void
+fetch_user_picture_done(ApiResult *result, gpointer user_data)
+{
+    App *app = user_data;
+    if (result->error || result->status != 200 || !result->body ||
+        result->body_len < 8) {
+        if (app->user_avatar_image)
+            gtk_widget_set_visible(app->user_avatar_image, FALSE);
+        if (app->user_avatar_initial)
+            gtk_widget_set_visible(app->user_avatar_initial, TRUE);
+        return;
+    }
+    GBytes *bytes = g_bytes_new(result->body, result->body_len);
+    GError *error = NULL;
+    GdkTexture *texture = gdk_texture_new_from_bytes(bytes, &error);
+    g_bytes_unref(bytes);
+    if (texture) {
+        if (app->user_avatar_image)
+            gtk_image_set_from_paintable(GTK_IMAGE(app->user_avatar_image),
+                                         GDK_PAINTABLE(texture));
+        g_object_unref(texture);
+    } else {
+        if (app->user_avatar_image)
+            gtk_widget_set_visible(app->user_avatar_image, FALSE);
+        if (app->user_avatar_initial)
+            gtk_widget_set_visible(app->user_avatar_initial, TRUE);
+    }
+}
+
+static void
+app_fetch_user_picture(App *app)
+{
+    api_perform_async(&app->api, API_GET, "user/picture", NULL,
+                      fetch_user_picture_done, app);
+}
+
+static void
+app_update_user_avatar(App *app)
+{
+    if (!app->user_avatar)
+        return;
+    const gchar *name = app_display_name(app);
+    gchar initial[2] = { '?', '\0' };
+    if (name && name[0])
+        initial[0] = (gchar) toupper((int) name[0]);
+    if (app->user_avatar_initial)
+        gtk_label_set_text(GTK_LABEL(app->user_avatar_initial), initial);
+    if (app->user_picture && app->user_picture[0]) {
+        if (app->user_avatar_image)
+            gtk_widget_set_visible(app->user_avatar_image, TRUE);
+        if (app->user_avatar_initial)
+            gtk_widget_set_visible(app->user_avatar_initial, FALSE);
+        if (!app->user_picture_requested) {
+            app->user_picture_requested = TRUE;
+            app_fetch_user_picture(app);
+        }
+    } else {
+        if (app->user_avatar_image)
+            gtk_widget_set_visible(app->user_avatar_image, FALSE);
+        if (app->user_avatar_initial)
+            gtk_widget_set_visible(app->user_avatar_initial, TRUE);
+    }
+}
+
 /* ------------------------------------------------------------ user info */
 
 static void
@@ -504,6 +587,9 @@ fetch_user_done(ApiResult *result, gpointer user_data)
         app->user_name = g_strdup(json_object_get_string_member_with_default(obj, "userName", ""));
         app->full_name = g_strdup(json_object_get_string_member_with_default(obj, "fullName", ""));
         app->user_local = json_object_get_boolean_member_with_default(obj, "local", FALSE);
+        const gchar *picture = json_object_get_string_member_with_default(obj, "picture", "");
+        g_free(app->user_picture);
+        app->user_picture = g_strdup(picture);
 
         const gchar *display = (app->full_name && app->full_name[0]) ? app->full_name
             : (app->user_name ? app->user_name : "");
@@ -518,6 +604,7 @@ fetch_user_done(ApiResult *result, gpointer user_data)
         if (app->user_label) gtk_label_set_text(GTK_LABEL(app->user_label), text);
         if (app->fs_user_label) gtk_label_set_text(GTK_LABEL(app->fs_user_label), text);
         g_free(text);
+        app_update_user_avatar(app);
     }
     g_object_unref(parser);
 }
@@ -1027,9 +1114,13 @@ clear_logged_in_state(App *app)
     g_free(app->full_name);
     app->user_name = NULL;
     app->full_name = NULL;
+    g_free(app->user_picture);
+    app->user_picture = NULL;
+    app->user_picture_requested = FALSE;
     app->user_local = FALSE;
     if (app->user_label) gtk_label_set_text(GTK_LABEL(app->user_label), "");
     if (app->fs_user_label) gtk_label_set_text(GTK_LABEL(app->fs_user_label), "");
+    if (app->user_avatar) app_update_user_avatar(app);
 }
 
 void
@@ -1080,7 +1171,11 @@ apply_css(void)
         ".subject-label { font-size: 20px; font-weight: bold; }"
         ".now-subject-label { font-size: 28px; font-weight: bold; }"
         ".section-label { font-weight: bold; letter-spacing: 1px; }"
-        ".login-title { font-size: 28px; font-weight: bold; }";
+        ".login-title { font-size: 28px; font-weight: bold; }"
+        ".user-avatar { min-width: 36px; min-height: 36px; }"
+        ".user-avatar-image { min-width: 36px; min-height: 36px; }"
+        ".user-avatar-initial { min-width: 36px; min-height: 36px; border-radius: 50%;"
+        " background: #1976d2; color: #fff; font-weight: 600; font-size: 16px; }";
     GtkCssProvider *provider = gtk_css_provider_new();
     gtk_css_provider_load_from_string(provider, css);
     gtk_style_context_add_provider_for_display(gdk_display_get_default(),
@@ -1164,6 +1259,27 @@ app_build_ui(App *app)
     gtk_widget_set_margin_end(toolbar, 12);
     gtk_widget_set_margin_top(toolbar, 10);
     gtk_widget_set_margin_bottom(toolbar, 6);
+
+    /* User avatar: profile picture when available, otherwise the first
+       letter of the display name (mirrors the web client navbar). */
+    app->user_avatar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_set_size_request(app->user_avatar, 36, 36);
+    gtk_widget_add_css_class(app->user_avatar, "user-avatar");
+    gtk_box_append(GTK_BOX(toolbar), app->user_avatar);
+
+    app->user_avatar_image = gtk_image_new();
+    gtk_widget_set_size_request(app->user_avatar_image, 36, 36);
+    gtk_widget_set_visible(app->user_avatar_image, FALSE);
+    gtk_box_append(GTK_BOX(app->user_avatar), app->user_avatar_image);
+
+    app->user_avatar_initial = gtk_label_new("?");
+    gtk_widget_set_size_request(app->user_avatar_initial, 36, 36);
+    gtk_widget_set_halign(app->user_avatar_initial, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(app->user_avatar_initial, GTK_ALIGN_CENTER);
+    gtk_label_set_xalign(GTK_LABEL(app->user_avatar_initial), 0.5f);
+    gtk_widget_add_css_class(app->user_avatar_initial, "user-avatar-initial");
+    gtk_box_append(GTK_BOX(app->user_avatar), app->user_avatar_initial);
+    app_update_user_avatar(app);
 
     app->user_label = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(app->user_label), 0.0);

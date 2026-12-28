@@ -187,7 +187,7 @@ as “session expired” rather than parsed as a login page.
 | `/login/code` | `GET` (browser, authenticated) | shows a 5-minute one-time code for the desktop client |
 | `/auth/exchange` | `POST {code}` | 200 + `Set-Cookie: pianostudio-auth=…` (possibly chunked); 401 invalid/expired, 429 rate-limited |
 | `/auth-status` | `GET` | 200 iff the session cookie is valid |
-| `/user` | `GET` | `{userName, fullName, local}` |
+| `/user` | `GET` | `{userName, fullName, picture, local}` |
 | `/pianostudio.json` | `GET` | `[{id, startDateTime, endDateTime, materia, argomento}]` |
 | `/update` | `POST [SlotUpdateDto]` | create (`id=-1`), edit, or delete (`deleted:true`); returns saved items with new ids |
 | `/logout` | `POST` | ends the local session |
