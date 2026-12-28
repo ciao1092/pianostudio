@@ -101,6 +101,7 @@ internal class Program
             {
                 options.LoginPath = "/login";
                 options.Cookie.Name = "pianostudio-auth";
+                options.Cookie.Path = "/";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Strict;
