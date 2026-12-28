@@ -19,8 +19,9 @@
                 <span class="navbar-user">
                     <span class="avatar" aria-hidden="true">
                         <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
-                        <img x-show="user.picture && !userPictureFailed" :src="user.picture" alt=""
-                            @error="userPictureFailed = true" />
+                        <template x-if="user.picture && !userPictureFailed">
+                            <img src="user/picture" alt="" @error="userPictureFailed = true" />
+                        </template>
                     </span>
                     <span>
                         Welcome, <strong x-text="user.fullName"></strong>

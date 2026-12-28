@@ -127,6 +127,7 @@ internal class Program
 
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<ShortCodeLoginStore>();
+        builder.Services.AddHttpClient();
 
         // // Add services to the container.
         // // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -202,6 +203,57 @@ internal class Program
                 Picture = user.FindFirstValue("picture"),
                 Local = IsLocal(user),
             });
+        }).RequireAuthorization();
+
+        app.MapGet("/user/picture", async (ClaimsPrincipal user, IHttpClientFactory httpClientFactory, HttpContext ctx) =>
+        {
+            var picture = user.FindFirstValue("picture");
+            if (string.IsNullOrWhiteSpace(picture) ||
+                !Uri.TryCreate(picture, UriKind.Absolute, out var pictureUri) ||
+                (pictureUri.Scheme != Uri.UriSchemeHttp && pictureUri.Scheme != Uri.UriSchemeHttps))
+            {
+                return Results.NotFound();
+            }
+
+            try
+            {
+                var client = httpClientFactory.CreateClient();
+                using var response = await client.GetAsync(
+                    pictureUri, HttpCompletionOption.ResponseHeadersRead, ctx.RequestAborted);
+                var mediaType = response.Content.Headers.ContentType?.MediaType;
+                if (mediaType is null || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.NotFound();
+                }
+
+                await using var stream = await response.Content.ReadAsStreamAsync(ctx.RequestAborted);
+                using var buffer = new MemoryStream();
+                var chunk = new byte[8192];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, ctx.RequestAborted)) > 0)
+                {
+                    if (buffer.Length + read > 5 * 1024 * 1024)
+                    {
+                        return Results.StatusCode(StatusCodes.Status502BadGateway);
+                    }
+                    buffer.Write(chunk, 0, read);
+                }
+
+                if (buffer.Length == 0)
+                {
+                    return Results.NotFound();
+                }
+
+                return Results.File(buffer.ToArray(), mediaType);
+            }
+            catch (HttpRequestException)
+            {
+                return Results.NotFound();
+            }
+            catch (TaskCanceledException) when (!ctx.RequestAborted.IsCancellationRequested)
+            {
+                return Results.NotFound();
+            }
         }).RequireAuthorization();
 
 
