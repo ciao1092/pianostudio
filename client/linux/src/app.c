@@ -802,6 +802,14 @@ code_auth_status_done(ApiResult *result, gpointer user_data)
     app->cfg.auth_cookie = g_strdup(app->api.cookie);
     g_free(app->cfg.base_url);
     app->cfg.base_url = g_strdup(app->api.base_url);
+    /* Using Nextcloud must drop any old remembered local PIN so it cannot
+       silently log back in later (after logout or session expiry). */
+    g_clear_pointer(&app->cfg.password, g_free);
+    app->cfg.remember_credentials = FALSE;
+    if (app->login_password)
+        gtk_editable_set_text(GTK_EDITABLE(app->login_password), "");
+    if (app->login_remember)
+        gtk_check_button_set_active(GTK_CHECK_BUTTON(app->login_remember), FALSE);
     config_save(&app->cfg);
     if (app->login_code_entry)
         gtk_editable_set_text(GTK_EDITABLE(app->login_code_entry), "");
@@ -928,13 +936,8 @@ app_enter_main(App *app)
 }
 
 static void
-logout_done(ApiResult *result, gpointer user_data)
+clear_logged_in_state(App *app)
 {
-    (void) result;
-    App *app = user_data;
-    g_clear_pointer(&app->api.cookie, g_free);
-    g_clear_pointer(&app->cfg.auth_cookie, g_free);
-    config_save(&app->cfg);
     if (app->slots) {
         slots_free(app->slots);
         app->slots = NULL;
@@ -946,9 +949,6 @@ logout_done(ApiResult *result, gpointer user_data)
     app->user_local = FALSE;
     if (app->user_label) gtk_label_set_text(GTK_LABEL(app->user_label), "");
     if (app->fs_user_label) gtk_label_set_text(GTK_LABEL(app->fs_user_label), "");
-    app_show_login(app, NULL);
-    if (app->login_password)
-        gtk_editable_set_text(GTK_EDITABLE(app->login_password), "");
 }
 
 void
@@ -958,7 +958,27 @@ app_logout(App *app)
         app_show_login(app, NULL);
         return;
     }
-    api_perform_async(&app->api, API_POST, "logout", NULL, logout_done, app);
+
+    /* The async helper snapshots the current cookie synchronously, so the
+       server-side logout still receives it. */
+    api_perform_async(&app->api, API_POST, "logout", NULL, NULL, NULL);
+
+    /* Logout must be immediate and persistent: forget both the session and
+       any remembered PIN, otherwise the next launch silently logs back in. */
+    g_clear_pointer(&app->api.cookie, g_free);
+    g_clear_pointer(&app->cfg.auth_cookie, g_free);
+    g_clear_pointer(&app->cfg.password, g_free);
+    app->cfg.remember_credentials = FALSE;
+    config_save(&app->cfg);
+
+    clear_logged_in_state(app);
+    if (app->login_password)
+        gtk_editable_set_text(GTK_EDITABLE(app->login_password), "");
+    if (app->login_remember)
+        gtk_check_button_set_active(GTK_CHECK_BUTTON(app->login_remember), FALSE);
+    if (app->login_code_entry)
+        gtk_editable_set_text(GTK_EDITABLE(app->login_code_entry), "");
+    app_show_login(app, NULL);
 }
 
 /* ------------------------------------------------------------ UI construction */

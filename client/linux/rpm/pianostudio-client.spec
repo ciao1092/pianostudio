@@ -4,7 +4,7 @@
 %global _build_id_links none
 
 Name:           pianostudio-client
-Version:        1.0.4
+Version:        1.0.5
 Release:        1%{?dist}
 Summary:        Desktop client for Piano di Studio
 
@@ -49,6 +49,9 @@ with a local PIN fallback.
 %{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
 
 %changelog
+* Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.5-1
+- Make logout clear the remembered PIN so the client stays logged out
+
 * Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.4-1
 - Make the Nextcloud short-code login the default login flow
 

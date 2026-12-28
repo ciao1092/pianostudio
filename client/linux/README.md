@@ -77,7 +77,7 @@ Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
 `json-glib-devel`, `libcurl-devel`, `libcanberra-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.4-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.5-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
@@ -101,7 +101,7 @@ Requirements: `dpkg-deb` (from `dpkg`), `gcc`, `meson`, `ninja-build`,
 `libcurl4-gnutls-dev`) and `libcanberra-dev`.
 
 ```sh
-sudo apt install ./dist/pianostudio-client_1.0.4-1_amd64.deb
+sudo apt install ./dist/pianostudio-client_1.0.5-1_amd64.deb
 ```
 
 The package is architecture-specific (`amd64` on x86_64, `arm64` on
