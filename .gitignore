@@ -20,6 +20,8 @@ TestResults/
 # Linux desktop client build artifacts
 client/linux/build/
 client/linux/build-rpm/
+client/linux/build-deb/
 client/linux/dist/
 client/linux/compile_commands.json
 *.rpm
+*.deb

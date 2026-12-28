@@ -1,0 +1,30 @@
+Source: pianostudio-client
+Section: education
+Priority: optional
+Maintainer: Carlo <carlo.condo@outlook.com>
+Build-Depends: debhelper-compat (= 13),
+               meson,
+               ninja-build,
+               pkg-config,
+               gcc,
+               libgtk-4-dev (>= 4.10),
+               libjson-glib-dev,
+               libcurl4-openssl-dev | libcurl4-gnutls-dev,
+               libcanberra-dev
+Standards-Version: 4.6.2
+Homepage: https://ccond.net/pianostudio/
+Rules-Requires-Root: no
+
+Package: pianostudio-client
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, sound-theme-freedesktop, hicolor-icon-theme
+Section: education
+Priority: optional
+Description: desktop client for Piano di Studio
+ Native GTK 4 desktop client for the Piano di Studio study plan server at
+ https://ccond.net/pianostudio/.
+ .
+ It provides the day view ("Oggi"), the current and upcoming slots ("Adesso"),
+ and the full editing table ("Modifica") with add, edit and delete slots.
+ Login uses the local PIN or a Nextcloud session cookie (including ASP.NET
+ chunked cookies), and it plays a chime when a slot begins or ends.

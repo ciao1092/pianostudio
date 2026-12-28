@@ -88,6 +88,31 @@ signature checks, install with `sudo dnf install --nogpgcheck ./dist/…rpm`
 or sign it with `rpm --addsign` using your own key. Rebuild for another
 Fedora release with `DIST=.fc44 ./make-rpm.sh`.
 
+## DEB package (Debian / Ubuntu)
+
+Build an installable Debian package with:
+
+```sh
+./make-deb.sh           # output in dist/
+```
+
+Requirements: `dpkg-deb` (from `dpkg`), `gcc`, `meson`, `ninja-build`,
+`libgtk-4-dev` (≥ 4.10), `libjson-glib-dev`, `libcurl4-openssl-dev` (or
+`libcurl4-gnutls-dev`) and `libcanberra-dev`.
+
+```sh
+sudo apt install ./dist/pianostudio-client_1.0.2-1_amd64.deb
+```
+
+The package is architecture-specific (`amd64` on x86_64, `arm64` on
+AArch64) and installs the same files as the RPM: the binary in `/usr/bin`,
+the desktop entry in `/usr/share/applications`, both icon names in
+`/usr/share/icons/hicolor/512x512/apps`, and the copyright/changelog under
+`/usr/share/doc/pianostudio-client`. Standard Debian metadata lives in
+`debian/` (`control`, `changelog`, `copyright`, `rules`), so
+`dpkg-buildpackage -us -uc -b` can also be used on Debian/Ubuntu once the
+build dependencies are installed.
+
 ## Login & sessions
 
 - **Local login (default):** username (prefilled `admin`, as on the web
@@ -159,6 +184,9 @@ so a slot shows the same time in the web app and here.
 client/linux/
 ├── meson.build
 ├── build.sh / install.sh
+├── make-rpm.sh / make-deb.sh
+├── rpm/                       RPM spec
+├── debian/                    Debian control, changelog, copyright, rules
 ├── packaging/                 .desktop entry + icon
 └── src/
     ├── main.c                 app entry, --probe/--help
