@@ -22,7 +22,7 @@
                     <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
                 </span>
 
-                <form method="post" action="/pianostudio/logout">
+                <form method="post" action="logout">
                     <button type="submit">
                         Logout<span x-show="!user.local"> from Nextcloud</span>
                     </button>
@@ -49,7 +49,7 @@
 
             <div class="toolbar">
                 <div class="toolbar-group">
-                    <a href="/pianostudio"><button type="button">← Torna indietro</button></a>
+                    <a href="./"><button type="button">← Torna indietro</button></a>
                     <button id="add-slot-btn" type="button" class="button-primary" @click="openAddModal()">+ Nuova riga</button>
                 </div>
                 <div class="toolbar-group">

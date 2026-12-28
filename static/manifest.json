@@ -1,9 +1,9 @@
 {
   "name": "Piano di studio",
   "short_name": "Programma",
-  "start_url": "/pianostudio/",
-  "id": "/pianostudio/",
-  "scope": "/pianostudio/",
+  "start_url": "./",
+  "id": "./",
+  "scope": "./",
   "display": "standalone",
   "icons": [
     {

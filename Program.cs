@@ -19,6 +19,15 @@ internal class Program
 
     static bool IsLocal(ClaimsPrincipal user) => user.HasClaim("Local", $"{true}");
 
+    static string InjectBasePath(string html, PathString pathBase)
+    {
+        var baseHref = WebUtility.HtmlEncode($"{pathBase}/");
+        return html.Replace(
+            "<head>",
+            $"<head>\n    <base href=\"{baseHref}\" />",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     static string? GetOwnerId(ClaimsPrincipal user)
     {
         if (user.Identity?.IsAuthenticated != true)
@@ -138,6 +147,7 @@ internal class Program
         app.UseForwardedHeaders(fwd_hdr);
 
         app.UsePathBase("/pianostudio");
+        app.UseRouting();
 
         app.UseAuthentication();
         app.UseAuthorization();
@@ -152,7 +162,7 @@ internal class Program
         });
 
 #if DEBUG
-        app.MapGet("/pianostudio/debug", (HttpRequest req) => new
+        app.MapGet("/debug", (HttpRequest req) => new
         {
             Scheme = req.Scheme,
             Host = req.Host.ToString(),
@@ -166,7 +176,7 @@ internal class Program
         }).AllowAnonymous();
 #endif
 
-        app.MapGet("/pianostudio/user/oid", (ClaimsPrincipal user) =>
+        app.MapGet("/user/oid", (ClaimsPrincipal user) =>
         {
             return Results.Ok(new
             {
@@ -179,7 +189,7 @@ internal class Program
             });
         }).RequireAuthorization();
 
-        app.MapGet("/pianostudio/user", (ClaimsPrincipal user) =>
+        app.MapGet("/user", (ClaimsPrincipal user) =>
         {
             return Results.Ok(new
             {
@@ -201,7 +211,7 @@ internal class Program
         // This is taken care of by NGINX:
         // app.UseHttpsRedirection();
 
-        app.MapPost("/pianostudio/login", async (LoginRequest request, IConfiguration config, HttpContext ctx) =>
+        app.MapPost("/login", async (LoginRequest request, IConfiguration config, HttpContext ctx) =>
             {
                 var username = config["Auth:Username"];
                 var password = config["Auth:Password"];
@@ -225,8 +235,9 @@ internal class Program
                 return Results.Ok();
             }).AllowAnonymous();
 
-        app.MapGet("/pianostudio/login/nextcloud", (string? client) =>
+        app.MapGet("/login/nextcloud", (string? client, HttpContext ctx) =>
                 {
+                    var basePath = ctx.Request.PathBase.ToString();
                     var isDesktopClient =
                         string.Equals(client, "1", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(client, "desktop", StringComparison.OrdinalIgnoreCase);
@@ -235,26 +246,28 @@ internal class Program
                         new AuthenticationProperties
                         {
                             RedirectUri = isDesktopClient
-                                ? "/pianostudio/login/code"
-                                : "/pianostudio/"
+                                ? $"{basePath}/login/code"
+                                : $"{basePath}/"
                         }, [OpenIdConnectDefaults.AuthenticationScheme]
                     );
                 }).AllowAnonymous();
 
-        app.MapGet("/pianostudio/login/code", (ClaimsPrincipal user, ShortCodeLoginStore loginCodes) =>
+        app.MapGet("/login/code", (ClaimsPrincipal user, HttpContext ctx, ShortCodeLoginStore loginCodes) =>
         {
             var code = loginCodes.CreateCode(user);
             var templatePath = Path.Combine(
                 app.Environment.ContentRootPath,
                 "static",
                 "login-code.html");
-            var html = File.ReadAllText(templatePath)
-                .Replace("{{CODE}}", WebUtility.HtmlEncode(code));
+            var html = InjectBasePath(
+                File.ReadAllText(templatePath)
+                    .Replace("{{CODE}}", WebUtility.HtmlEncode(code)),
+                ctx.Request.PathBase);
 
             return Results.Content(html, "text/html; charset=utf-8");
         }).RequireAuthorization();
 
-        app.MapPost("/pianostudio/auth/exchange", async (ExchangeLoginRequest request,
+        app.MapPost("/auth/exchange", async (ExchangeLoginRequest request,
             HttpContext ctx, ShortCodeLoginStore loginCodes) =>
         {
             var clientKey = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -274,12 +287,12 @@ internal class Program
             return Results.Ok();
         }).AllowAnonymous();
 
-        app.MapGet("/pianostudio/auth-status", (ClaimsPrincipal user) =>
+        app.MapGet("/auth-status", (ClaimsPrincipal user) =>
         {
             return Results.Ok();
         }).RequireAuthorization();
 
-        app.MapGet("/pianostudio/pianostudio.json", async (ClaimsPrincipal user, AppDbContext db) =>
+        app.MapGet("/pianostudio.json", async (ClaimsPrincipal user, AppDbContext db) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
@@ -295,7 +308,7 @@ internal class Program
             return Results.Ok(slots);
         }).RequireAuthorization();
 
-        app.MapPost("/pianostudio/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>
+        app.MapPost("/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
@@ -392,16 +405,17 @@ internal class Program
         //         Path.Combine(app.Environment.ContentRootPath, "static"))
         // });
 
-        app.MapGet("/pianostudio/login", () =>
+        app.MapGet("/login", (HttpContext ctx) =>
         {
             var filePath = Path.Combine(
                 app.Environment.ContentRootPath,
                 "static",
                 "login.html");
+            var html = InjectBasePath(File.ReadAllText(filePath), ctx.Request.PathBase);
 
-            return Results.File(filePath, "text/html");
+            return Results.Content(html, "text/html; charset=utf-8");
         });
-        app.MapGet("/pianostudio/login.css", () =>
+        app.MapGet("/login.css", () =>
         {
             var filePath = Path.Combine(
                 app.Environment.ContentRootPath,
@@ -420,13 +434,13 @@ internal class Program
 
 
 
-        app.MapGet("/pianostudio/manifest.json", () =>
+        app.MapGet("/manifest.json", () =>
         {
             var filePath = Path.Combine(app.Environment.ContentRootPath, "static", "manifest.json");
             return Results.File(filePath, "application/json");
         });
 
-        app.MapGet("/pianostudio/icon.png", () =>
+        app.MapGet("/icon.png", () =>
         {
             var filePath = Path.Combine(app.Environment.ContentRootPath, "static", "icon.png");
             return Results.File(filePath, "image/png");
@@ -438,8 +452,10 @@ internal class Program
         //     return Results.Ok();
         // });
 
-        app.MapPost("/pianostudio/logout", async ctx =>
+        app.MapPost("/logout", async ctx =>
         {
+            var rootPath = $"{ctx.Request.PathBase}/";
+
             if (IsLocal(ctx.User))
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
@@ -447,7 +463,7 @@ internal class Program
                 Console.ResetColor();
 
                 await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                ctx.Response.Redirect("/pianostudio");
+                ctx.Response.Redirect(rootPath);
             }
             else
             {
@@ -461,23 +477,24 @@ internal class Program
                     OpenIdConnectDefaults.AuthenticationScheme,
                     new AuthenticationProperties
                     {
-                        RedirectUri = "/pianostudio"
+                        RedirectUri = rootPath
                     });
 
                 if (!ctx.Response.HasStarted && ctx.Response.StatusCode == StatusCodes.Status200OK)
                 {
-                    ctx.Response.Redirect("/pianostudio");
+                    ctx.Response.Redirect(rootPath);
                 }
             }
         });
 
-        app.MapGet("/pianostudio/{**path}", (string path = "index.html") =>
+        app.MapGet("/{**path}", (string? path, HttpContext ctx) =>
         {
+            var requestedPath = string.IsNullOrWhiteSpace(path) ? "index.html" : path;
             var staticRoot = Path.GetFullPath(
                 Path.Combine(app.Environment.ContentRootPath, "static"));
 
             var filePath = Path.GetFullPath(
-                Path.Combine(staticRoot, path));
+                Path.Combine(staticRoot, requestedPath));
 
             // Prevent escaping the static directory
             if (!filePath.StartsWith(staticRoot, StringComparison.OrdinalIgnoreCase))
@@ -487,9 +504,18 @@ internal class Program
 
             if (!File.Exists(filePath))
             {
-                if (!File.Exists(filePath + ".html"))
+                var htmlPath = filePath + ".html";
+                if (!File.Exists(htmlPath))
                     return Results.NotFound();
-                return Results.File(filePath + ".html", "text/html");
+
+                var html = InjectBasePath(File.ReadAllText(htmlPath), ctx.Request.PathBase);
+                return Results.Content(html, "text/html; charset=utf-8");
+            }
+
+            if (filePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            {
+                var html = InjectBasePath(File.ReadAllText(filePath), ctx.Request.PathBase);
+                return Results.Content(html, "text/html; charset=utf-8");
             }
 
             contentTypeProvider.TryGetContentType(filePath, out var contentType);
