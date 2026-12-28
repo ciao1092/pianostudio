@@ -411,6 +411,14 @@
                     .toISOString()
                     .slice(0, 16);
             },
+            // The API stores naive local wall-clock datetimes: sending UTC
+            // via toISOString() makes the server return a time shifted by the
+            // local UTC offset on the next load.
+            toApiDateTime(date) {
+                const pad = value => String(value).padStart(2, "0");
+                return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+                    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            },
             parseDraftDate(value) {
                 if (!value) return null;
                 const date = new Date(value);
@@ -681,8 +689,8 @@
                 const isNew = this.editingId === null;
                 const dto = {
                     id: isNew ? -1 : this.editingId,
-                    startDateTime: this.getDraftDateTime("start").toISOString(),
-                    endDateTime: this.getDraftDateTime("end").toISOString(),
+                    startDateTime: this.toApiDateTime(this.getDraftDateTime("start")),
+                    endDateTime: this.toApiDateTime(this.getDraftDateTime("end")),
                     materia: this.draft.materia.trim(),
                     argomento: this.draft.argomento.trim(),
                     deleted: false
