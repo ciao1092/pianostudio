@@ -3,10 +3,16 @@
 #include "update_check.h"
 
 #include <gdk/gdkkeysyms.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
+#include <gio/gio.h>
 #include <json-glib/json-glib.h>
+#include <math.h>
 #include <string.h>
 
 #include <ctype.h>
+
+/* Size in pixels of the circular user avatar in the toolbar. */
+#define USER_AVATAR_SIZE 36
 
 /* ------------------------------------------------------------ small helpers */
 
@@ -495,6 +501,67 @@ app_display_name(const App *app)
     return NULL;
 }
 
+/* Decodes the profile picture, centre-crops it to a square, scales it to
+   USER_AVATAR_SIZE and applies a circular alpha mask so the avatar is
+   rounded like the web client's .avatar (CSS border-radius does not clip
+   GtkImage contents in GTK4). Returns NULL if the data is not an image. */
+static GdkTexture *
+avatar_texture_from_bytes(const void *data, gsize len)
+{
+    GInputStream *stream = g_memory_input_stream_new_from_data(data, len, NULL);
+    GError *error = NULL;
+    GdkPixbuf *src = gdk_pixbuf_new_from_stream(stream, NULL, &error);
+    g_object_unref(stream);
+    if (!src)
+        return NULL;
+
+    int w = gdk_pixbuf_get_width(src);
+    int h = gdk_pixbuf_get_height(src);
+    if (w <= 0 || h <= 0) {
+        g_object_unref(src);
+        return NULL;
+    }
+    GdkPixbuf *dst = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8,
+                                    USER_AVATAR_SIZE, USER_AVATAR_SIZE);
+    if (!dst) {
+        g_object_unref(src);
+        return NULL;
+    }
+    double scale = MAX((double) USER_AVATAR_SIZE / w,
+                       (double) USER_AVATAR_SIZE / h);
+    double sw = w * scale;
+    double sh = h * scale;
+    gdk_pixbuf_scale(src, dst, 0, 0, USER_AVATAR_SIZE, USER_AVATAR_SIZE,
+                     (USER_AVATAR_SIZE - sw) / 2.0,
+                     (USER_AVATAR_SIZE - sh) / 2.0,
+                     scale, scale, GDK_INTERP_BILINEAR);
+    g_object_unref(src);
+
+    /* Circular alpha mask with a soft edge for anti-aliasing. */
+    guint8 *pixels = gdk_pixbuf_get_pixels(dst);
+    int stride = gdk_pixbuf_get_rowstride(dst);
+    int channels = gdk_pixbuf_get_n_channels(dst);
+    double radius = USER_AVATAR_SIZE / 2.0;
+    for (int y = 0; y < USER_AVATAR_SIZE; y++) {
+        guint8 *row = pixels + y * stride;
+        for (int x = 0; x < USER_AVATAR_SIZE; x++) {
+            double dx = x + 0.5 - radius;
+            double dy = y + 0.5 - radius;
+            double coverage = CLAMP(radius - sqrt(dx * dx + dy * dy), 0.0, 1.0);
+            guint8 *pixel = row + x * channels;
+            pixel[3] = (guint8) (pixel[3] * coverage + 0.5);
+        }
+    }
+
+    GBytes *bytes = g_bytes_new(pixels, (gsize) stride * USER_AVATAR_SIZE);
+    GdkTexture *texture = gdk_memory_texture_new(USER_AVATAR_SIZE, USER_AVATAR_SIZE,
+                                                 GDK_MEMORY_R8G8B8A8,
+                                                 bytes, (gsize) stride);
+    g_bytes_unref(bytes);
+    g_object_unref(dst);
+    return texture;
+}
+
 /* Downloads the profile picture through the server proxy
    ("user/picture") once per login and shows it in the avatar; on any
    failure (local user, network error, not an image) the avatar falls
@@ -511,10 +578,7 @@ fetch_user_picture_done(ApiResult *result, gpointer user_data)
             gtk_widget_set_visible(app->user_avatar_initial, TRUE);
         return;
     }
-    GBytes *bytes = g_bytes_new(result->body, result->body_len);
-    GError *error = NULL;
-    GdkTexture *texture = gdk_texture_new_from_bytes(bytes, &error);
-    g_bytes_unref(bytes);
+    GdkTexture *texture = avatar_texture_from_bytes(result->body, result->body_len);
     if (texture) {
         if (app->user_avatar_image)
             gtk_image_set_from_paintable(GTK_IMAGE(app->user_avatar_image),
@@ -1173,7 +1237,6 @@ apply_css(void)
         ".section-label { font-weight: bold; letter-spacing: 1px; }"
         ".login-title { font-size: 28px; font-weight: bold; }"
         ".user-avatar { min-width: 36px; min-height: 36px; }"
-        ".user-avatar-image { min-width: 36px; min-height: 36px; }"
         ".user-avatar-initial { min-width: 36px; min-height: 36px; border-radius: 50%;"
         " background: #1976d2; color: #fff; font-weight: 600; font-size: 16px; }";
     GtkCssProvider *provider = gtk_css_provider_new();
@@ -1263,17 +1326,20 @@ app_build_ui(App *app)
     /* User avatar: profile picture when available, otherwise the first
        letter of the display name (mirrors the web client navbar). */
     app->user_avatar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_widget_set_size_request(app->user_avatar, 36, 36);
+    gtk_widget_set_size_request(app->user_avatar, USER_AVATAR_SIZE, USER_AVATAR_SIZE);
     gtk_widget_add_css_class(app->user_avatar, "user-avatar");
     gtk_box_append(GTK_BOX(toolbar), app->user_avatar);
 
     app->user_avatar_image = gtk_image_new();
-    gtk_widget_set_size_request(app->user_avatar_image, 36, 36);
+    gtk_image_set_pixel_size(GTK_IMAGE(app->user_avatar_image), USER_AVATAR_SIZE);
+    gtk_widget_set_size_request(app->user_avatar_image, USER_AVATAR_SIZE, USER_AVATAR_SIZE);
+    gtk_widget_set_halign(app->user_avatar_image, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(app->user_avatar_image, GTK_ALIGN_CENTER);
     gtk_widget_set_visible(app->user_avatar_image, FALSE);
     gtk_box_append(GTK_BOX(app->user_avatar), app->user_avatar_image);
 
     app->user_avatar_initial = gtk_label_new("?");
-    gtk_widget_set_size_request(app->user_avatar_initial, 36, 36);
+    gtk_widget_set_size_request(app->user_avatar_initial, USER_AVATAR_SIZE, USER_AVATAR_SIZE);
     gtk_widget_set_halign(app->user_avatar_initial, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(app->user_avatar_initial, GTK_ALIGN_CENTER);
     gtk_label_set_xalign(GTK_LABEL(app->user_avatar_initial), 0.5f);

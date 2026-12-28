@@ -1,5 +1,5 @@
 project('pianostudio-client', 'c',
-  version : '1.0.7',
+  version : '1.0.8',
   license : 'MIT',
   default_options : [
     'c_std=c11',

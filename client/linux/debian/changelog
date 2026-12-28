@@ -1,3 +1,11 @@
+pianostudio-client (1.0.8-1) unstable; urgency=medium
+
+  * Render the avatar profile picture as a full-size 36 px circle:
+    centre-crop, scale and apply a circular alpha mask instead of relying
+    on CSS clipping (which GtkImage does not support).
+
+ -- Carlo <carlo.condo@outlook.com>  Mon, 28 Dec 2026 16:48:00 +0100
+
 pianostudio-client (1.0.7-1) unstable; urgency=medium
 
   * Show the user's avatar in the main window toolbar: the OIDC profile
