@@ -1,5 +1,6 @@
 #include "app.h"
 #include "chime.h"
+#include "update_check.h"
 
 #include <gdk/gdkkeysyms.h>
 #include <json-glib/json-glib.h>
@@ -97,6 +98,79 @@ app_set_busy(App *app, gboolean busy)
         gtk_widget_set_sensitive(app->login_code_button, !busy);
 }
 
+/* ------------------------------------------------------------ update check */
+
+static void
+update_bar_refresh_visibility(App *app)
+{
+    if (!app || !app->update_bar) return;
+    gboolean fullscreen = app->window &&
+        gtk_window_is_fullscreen(GTK_WINDOW(app->window));
+    gboolean show = app->update_available && !app->update_dismissed && !fullscreen;
+    gtk_widget_set_visible(app->update_bar, show);
+}
+
+static void
+on_update_dismiss_clicked(GtkButton *button, gpointer user_data)
+{
+    (void) button;
+    App *app = user_data;
+    app->update_dismissed = TRUE;
+    update_bar_refresh_visibility(app);
+}
+
+static void
+on_update_open_clicked(GtkButton *button, gpointer user_data)
+{
+    (void) button;
+    App *app = user_data;
+    if (app->update_url && app->update_url[0] != '\0')
+        app_open_in_browser(app, app->update_url);
+}
+
+static void
+update_check_done(const UpdateInfo *info, const gchar *error, gpointer user_data)
+{
+    App *app = user_data;
+    app->update_check_inflight = FALSE;
+    if (error || !info || !info->latest_version) return;
+
+    gboolean same_version =
+        g_strcmp0(app->update_latest_version, info->latest_version) == 0;
+    if (!same_version) {
+        g_free(app->update_url);
+        app->update_url = g_strdup(info->release_url);
+        g_free(app->update_latest_version);
+        app->update_latest_version = g_strdup(info->latest_version);
+        app->update_dismissed = FALSE;
+    }
+
+    app->update_available = info->update_available;
+    if (app->update_available && app->update_label) {
+        gchar *text = g_strdup_printf(
+            "Aggiornamento disponibile: versione %s (installata %s).",
+            info->latest_version, info->current_version);
+        gtk_label_set_text(GTK_LABEL(app->update_label), text);
+        g_free(text);
+    }
+    update_bar_refresh_visibility(app);
+}
+
+void
+app_check_updates(App *app)
+{
+    if (!app || app->update_check_inflight) return;
+    app->update_check_inflight = TRUE;
+    update_check_async(update_check_done, app);
+}
+
+static gboolean
+update_check_periodic_cb(gpointer user_data)
+{
+    app_check_updates(user_data);
+    return G_SOURCE_CONTINUE;
+}
+
 /* ------------------------------------------------------------ fullscreen / cursor */
 
 static gboolean
@@ -169,6 +243,7 @@ app_update_fullscreen_view(App *app)
 
     if (app->header_bar)
         gtk_widget_set_visible(app->header_bar, !fullscreen);
+    update_bar_refresh_visibility(app);
     if (app->main_inner_stack)
         gtk_stack_set_visible_child_name(GTK_STACK(app->main_inner_stack),
                                          show_fs ? "fullscreen" : "normal");
@@ -209,6 +284,12 @@ on_window_destroy(GtkWidget *widget, gpointer user_data)
         g_source_remove(app->cursor_timer);
         app->cursor_timer = 0;
     }
+    if (app->update_timer) {
+        g_source_remove(app->update_timer);
+        app->update_timer = 0;
+    }
+    g_clear_pointer(&app->update_url, g_free);
+    g_clear_pointer(&app->update_latest_version, g_free);
 }
 
 static void
@@ -992,6 +1073,8 @@ apply_css(void)
         ".slot-current { border-left: 6px solid #3584e4; background: rgba(53, 132, 228, 0.16); }"
         ".slot-pausa { border-left: 6px solid #e5a50a; background: rgba(229, 165, 10, 0.14); }"
         ".slot-past { opacity: 0.55; }"
+        ".update-banner { padding: 8px 12px; background: alpha(#3584e4, 0.14);"
+        " border-bottom: 1px solid alpha(currentColor, 0.15); }"
         ".error-label { color: #e01b24; }"
         ".warning-label { color: #9a6a00; }"
         ".subject-label { font-size: 20px; font-weight: bold; }"
@@ -1042,9 +1125,34 @@ app_build_ui(App *app)
     app->header_bar = gtk_header_bar_new();
     gtk_window_set_titlebar(GTK_WINDOW(app->window), app->header_bar);
 
+    GtkWidget *root_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+
+    app->update_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_add_css_class(app->update_bar, "update-banner");
+    app->update_label = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(app->update_label), 0.0);
+    gtk_widget_set_hexpand(app->update_label, TRUE);
+    gtk_label_set_wrap(GTK_LABEL(app->update_label), TRUE);
+    gtk_box_append(GTK_BOX(app->update_bar), app->update_label);
+    GtkWidget *update_open_button = gtk_button_new_with_label("Apri release");
+    g_signal_connect(update_open_button, "clicked",
+                     G_CALLBACK(on_update_open_clicked), app);
+    gtk_box_append(GTK_BOX(app->update_bar), update_open_button);
+    GtkWidget *update_close_button =
+        gtk_button_new_from_icon_name("window-close-symbolic");
+    gtk_widget_set_tooltip_text(update_close_button, "Chiudi");
+    gtk_widget_set_valign(update_close_button, GTK_ALIGN_CENTER);
+    g_signal_connect(update_close_button, "clicked",
+                     G_CALLBACK(on_update_dismiss_clicked), app);
+    gtk_box_append(GTK_BOX(app->update_bar), update_close_button);
+    gtk_widget_set_visible(app->update_bar, FALSE);
+    gtk_box_append(GTK_BOX(root_box), app->update_bar);
+
     app->stack = gtk_stack_new();
+    gtk_widget_set_vexpand(app->stack, TRUE);
     gtk_stack_set_transition_type(GTK_STACK(app->stack), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
-    gtk_window_set_child(GTK_WINDOW(app->window), app->stack);
+    gtk_box_append(GTK_BOX(root_box), app->stack);
+    gtk_window_set_child(GTK_WINDOW(app->window), root_box);
 
     gtk_stack_add_named(GTK_STACK(app->stack), login_view_build(app), "login");
 
@@ -1133,4 +1241,10 @@ app_build_ui(App *app)
                      G_CALLBACK(on_window_fullscreened), app);
     g_signal_connect(app->window, "map", G_CALLBACK(on_window_map), app);
     g_signal_connect(app->window, "destroy", G_CALLBACK(on_window_destroy), app);
+
+    /* Check GitHub as soon as the app starts (independently of login), and
+       refresh the check periodically while the client stays open. */
+    app_check_updates(app);
+    app->update_timer = g_timeout_add_seconds(6 * 60 * 60,
+                                              update_check_periodic_cb, app);
 }

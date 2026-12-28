@@ -1,3 +1,10 @@
+pianostudio-client (1.0.6-1) unstable; urgency=medium
+
+  * Automatically check GitHub for new linux client releases at startup and
+    periodically, showing a banner with a link to the release page.
+
+ -- Carlo <carlo.condo@outlook.com>  Mon, 28 Dec 2026 14:00:00 +0100
+
 pianostudio-client (1.0.5-1) unstable; urgency=medium
 
   * Make logout clear the session cookie and any remembered PIN so the app

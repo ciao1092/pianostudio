@@ -21,6 +21,12 @@ It mirrors the web app (`static/index.html`, `attuale.html`, `edit.html`):
 - Live clock (Italian), 1-second countdown refresh, slot refresh every 120 s
   (same as the web pages), and a manual refresh button.
 - Plays a chime whenever a slot begins or ends (using the desktop sound theme).
+- **Automatic update check** — at startup and periodically (every 6 hours)
+  the client asks GitHub for the latest release of
+  `ciao1092/pianostudio`. When a newer version is available, a banner at the
+  top of the window shows the version and opens the release page in the
+  browser (or can be dismissed). Network errors are ignored silently so the
+  app keeps working offline.
 
 ## Requirements
 
@@ -77,7 +83,7 @@ Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
 `json-glib-devel`, `libcurl-devel`, `libcanberra-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.5-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.6-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
@@ -101,7 +107,7 @@ Requirements: `dpkg-deb` (from `dpkg`), `gcc`, `meson`, `ninja-build`,
 `libcurl4-gnutls-dev`) and `libcanberra-dev`.
 
 ```sh
-sudo apt install ./dist/pianostudio-client_1.0.5-1_amd64.deb
+sudo apt install ./dist/pianostudio-client_1.0.6-1_amd64.deb
 ```
 
 The package is architecture-specific (`amd64` on x86_64, `arm64` on
@@ -155,6 +161,19 @@ Verifies, without a GUI: saved-session validity (or a fresh login when
 count. Environment overrides: `PIANOSTUDIO_BASE_URL`,
 `PIANOSTUDIO_USERNAME`, `PIANOSTUDIO_PASSWORD`. Exit code 0 = OK.
 
+## Update check (`--check-updates`)
+
+```sh
+./build/pianostudio-client --check-updates
+```
+
+Checks GitHub (`api.github.com/repos/ciao1092/pianostudio/releases/latest`,
+falling back to the repository tags when no GitHub Release is published) and
+prints whether a newer version than the compiled-in one is available. Exit
+code 0 means the request succeeded (even when an update exists), 1 means the
+check failed. `PIANOSTUDIO_UPDATE_URL` can override the release URL, which is
+handy for testing against a local mock server.
+
 ## Server API used
 
 Base URL `https://ccond.net/pianostudio/` (trailing slash normalized).
@@ -190,7 +209,7 @@ client/linux/
 ├── debian/                    Debian control, changelog, copyright, rules
 ├── packaging/                 .desktop entry + icon
 └── src/
-    ├── main.c                 app entry, --probe/--help
+    ├── main.c                 app entry, --probe/--check-updates/--help
     ├── app.c/.h               window, session flow, async orchestration
     ├── login_view.c           login page
     ├── day_view.c             “Oggi” tab
@@ -200,6 +219,7 @@ client/linux/
     ├── editor.c               add/edit slot dialog
     ├── api_client.c/.h        libcurl transport (worker threads via GTask)
     ├── config.c/.h            XDG config.ini (0600)
+    ├── update_check.c/.h      GitHub release check and version comparison
     └── slots.c/.h             slot model, filtering, Italian formatting
 ```
 

@@ -1,5 +1,5 @@
 project('pianostudio-client', 'c',
-  version : '1.0.5',
+  version : '1.0.6',
   license : 'MIT',
   default_options : [
     'c_std=c11',
@@ -9,6 +9,10 @@ project('pianostudio-client', 'c',
 )
 
 gnome = import('gnome')
+
+build_config = configuration_data()
+build_config.set_quoted('PIANOSTUDIO_VERSION', meson.project_version())
+configure_file(output : 'build_config.h', configuration : build_config)
 
 gtk_dep = dependency('gtk4', version : '>=4.10')
 json_glib_dep = dependency('json-glib-1.0')
@@ -34,6 +38,7 @@ sources = files(
   'src/config.c',
   'src/slots.c',
   'src/chime.c',
+  'src/update_check.c',
 )
 
 executable('pianostudio-client', sources + resources,

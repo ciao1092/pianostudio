@@ -34,6 +34,16 @@ typedef struct {
     GtkWidget *header_bar;
     GtkWidget *main_inner_stack; /* "normal" / "fullscreen" inside main page */
 
+    /* Automatic GitHub update check */
+    guint update_timer;
+    gboolean update_check_inflight;
+    gboolean update_available;
+    gboolean update_dismissed;
+    gchar *update_url;
+    gchar *update_latest_version;
+    GtkWidget *update_bar;
+    GtkWidget *update_label;
+
     /* Fullscreen dashboard (shown when the window is fullscreen) */
     GtkCssProvider *fs_css_provider;
     gdouble fs_ui_scale;
@@ -159,6 +169,9 @@ void app_fullscreen_clock_refresh(App *app);
 void app_fullscreen_refresh(App *app);
 void app_fullscreen_set_refreshing(App *app, gboolean refreshing);
 void app_fullscreen_set_updated(App *app);
+
+/* Update check (GitHub releases) */
+void app_check_updates(App *app);
 
 /* Helpers */
 void app_clear_listbox(GtkListBox *list);

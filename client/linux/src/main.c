@@ -1,5 +1,6 @@
 #include "app.h"
 #include "chime.h"
+#include "update_check.h"
 
 #include "pianostudio-client-resources.h"
 
@@ -13,9 +14,10 @@ print_usage(const gchar *program)
     g_print("Piano di studio — client desktop per https://ccond.net/pianostudio/\n");
     g_print("\n");
     g_print("Uso:\n");
-    g_print("  %s            avvia l’interfaccia grafica\n", program);
-    g_print("  %s --probe    verifica senza GUI: accesso, utente e slot\n", program);
-    g_print("  %s --help     mostra questo messaggio\n", program);
+    g_print("  %s                 avvia l’interfaccia grafica\n", program);
+    g_print("  %s --probe         verifica senza GUI: accesso, utente e slot\n", program);
+    g_print("  %s --check-updates controlla aggiornamenti su GitHub senza GUI\n", program);
+    g_print("  %s --help          mostra questo messaggio\n", program);
     g_print("\n");
     g_print("All’interno della GUI:\n");
     g_print("  F11            attiva/disattiva lo schermo intero (dashboard Adesso)\n");
@@ -26,6 +28,8 @@ print_usage(const gchar *program)
     g_print("  PIANOSTUDIO_BASE_URL   es. https://ccond.net/pianostudio/\n");
     g_print("  PIANOSTUDIO_USERNAME   es. admin\n");
     g_print("  PIANOSTUDIO_PASSWORD   PIN di accesso\n");
+    g_print("Per --check-updates:\n");
+    g_print("  PIANOSTUDIO_UPDATE_URL URL alternativo per il controllo aggiornamenti\n");
 }
 
 /* ------------------------------------------------------------ --probe mode */
@@ -163,6 +167,30 @@ done:
     return exit_code;
 }
 
+static gint
+run_check_updates(void)
+{
+    gchar *error = NULL;
+    UpdateInfo *info = update_check_fetch_sync(&error);
+    if (!info) {
+        g_printerr("Controllo aggiornamenti non riuscito: %s\n",
+                   error ? error : "errore sconosciuto");
+        g_free(error);
+        return 1;
+    }
+
+    g_print("Versione installata: %s\n", info->current_version);
+    if (info->update_available) {
+        g_print("Aggiornamento disponibile: %s\n", info->latest_version);
+        g_print("Release: %s\n", info->release_url);
+    } else {
+        g_print("Nessun aggiornamento disponibile (ultima versione: %s).\n",
+                info->latest_version);
+    }
+    update_info_free(info);
+    return 0;
+}
+
 /* ------------------------------------------------------------ GUI entry */
 
 static void
@@ -198,6 +226,8 @@ main(int argc, char **argv)
         }
         if (strcmp(argv[1], "--probe") == 0)
             return run_probe();
+        if (strcmp(argv[1], "--check-updates") == 0)
+            return run_check_updates();
         g_printerr("Opzione non riconosciuta: %s\n\n", argv[1]);
         print_usage(argv[0]);
         return 2;
