@@ -10,7 +10,7 @@ public class Slot
 	public required string Materia { get; set; }
 	public required string Argomento { get; set; }
 	[JsonIgnore]
-	public required string OwnerId { get; set; }
+	public string OwnerId { get; set; } = string.Empty;
 }
 
 public class SlotUpdateDto
