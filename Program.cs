@@ -19,6 +19,33 @@ internal class Program
 
     static bool IsLocal(ClaimsPrincipal user) => user.HasClaim("Local", $"{true}");
 
+    static string? GetOwnerId(ClaimsPrincipal user)
+    {
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
+        if (IsLocal(user))
+        {
+            var username = user.FindFirstValue(ClaimTypes.Name);
+            return string.IsNullOrWhiteSpace(username) ? null : $"local:{username}";
+        }
+
+        var subject = user.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? user.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(subject))
+        {
+            return null;
+        }
+
+        var issuer = user.FindFirstValue("iss");
+        return string.IsNullOrWhiteSpace(issuer)
+            ? $"oidc:{subject}"
+            : $"oidc:{issuer}:{subject}";
+    }
+
     public static void Main(string[] args)
     {
         var contentTypeProvider = new FileExtensionContentTypeProvider();
@@ -212,27 +239,65 @@ internal class Program
             return Results.Ok();
         }).RequireAuthorization();
 
-        app.MapGet("/pianostudio/pianostudio.json", async (AppDbContext db) =>
+        app.MapGet("/pianostudio/pianostudio.json", async (ClaimsPrincipal user, AppDbContext db) =>
         {
-            var slots = await db.Slots.ToListAsync();
-            return slots;
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var slots = await db.Slots
+                .AsNoTracking()
+                .Where(slot => slot.OwnerId == ownerId)
+                .ToListAsync();
+
+            return Results.Ok(slots);
         }).RequireAuthorization();
 
-        app.MapPost("/pianostudio/update", async (List<SlotUpdateDto> updatedSlots, AppDbContext db) =>
+        app.MapPost("/pianostudio/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>
         {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            if (updatedSlots.Any(slot => slot.Id < -1 || slot.Id == 0 ||
+                (slot.Deleted && slot.Id == -1)))
+            {
+                return Results.BadRequest();
+            }
+
+            var existingIds = updatedSlots
+                .Where(slot => slot.Id != -1)
+                .Select(slot => slot.Id)
+                .ToList();
+
+            if (existingIds.Distinct().Count() != existingIds.Count)
+            {
+                return Results.BadRequest();
+            }
+
+            var ownedSlots = existingIds.Count == 0
+                ? new Dictionary<int, Slot>()
+                : await db.Slots
+                    .Where(slot => slot.OwnerId == ownerId && existingIds.Contains(slot.Id))
+                    .ToDictionaryAsync(slot => slot.Id);
+
+            if (ownedSlots.Count != existingIds.Count)
+            {
+                // Missing and foreign slots are indistinguishable to the caller.
+                return Results.NotFound();
+            }
+
             var createdSlots = new List<(Slot Entity, SlotUpdateDto Dto)>();
 
             foreach (var updatedSlot in updatedSlots)
             {
                 if (updatedSlot.Deleted)
                 {
-                    var slotToDelete = await db.Slots.FindAsync(updatedSlot.Id);
-
-                    if (slotToDelete != null)
-                    {
-                        db.Slots.Remove(slotToDelete);
-                    }
-
+                    db.Slots.Remove(ownedSlots[updatedSlot.Id]);
                     continue;
                 }
 
@@ -243,7 +308,8 @@ internal class Program
                         StartDateTime = updatedSlot.StartDateTime,
                         EndDateTime = updatedSlot.EndDateTime,
                         Materia = updatedSlot.Materia ?? "",
-                        Argomento = updatedSlot.Argomento ?? ""
+                        Argomento = updatedSlot.Argomento ?? "",
+                        OwnerId = ownerId
                     };
 
                     db.Slots.Add(newSlot);
@@ -252,12 +318,7 @@ internal class Program
                     continue;
                 }
 
-                var slot = await db.Slots.FindAsync(updatedSlot.Id);
-
-                if (slot == null)
-                {
-                    continue;
-                }
+                var slot = ownedSlots[updatedSlot.Id];
 
                 slot.StartDateTime = updatedSlot.StartDateTime;
                 slot.EndDateTime = updatedSlot.EndDateTime;

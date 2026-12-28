@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace pianostudio.Models;
 
 public class Slot
@@ -7,6 +9,8 @@ public class Slot
 	public required DateTime EndDateTime { get; set; }
 	public required string Materia { get; set; }
 	public required string Argomento { get; set; }
+	[JsonIgnore]
+	public required string OwnerId { get; set; }
 }
 
 public class SlotUpdateDto
