@@ -46,6 +46,40 @@
     margin-top: 1rem;
 }
 
+.code-login-box {
+    text-align: center;
+}
+
+.code-login-box h2 {
+    margin-top: 0;
+}
+
+.code-box {
+    margin: 1.25rem auto;
+    padding: 1rem 1.25rem;
+    border: 2px dashed #1976d2;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    user-select: all;
+    background: #f5f9ff;
+    color: #12345a;
+}
+
+.copy-feedback {
+    min-height: 1.4em;
+    margin: 0.75rem 0 0;
+    color: #2e7d32;
+}
+
+.code-hint {
+    margin: 1rem 0 0;
+    color: #666;
+    font-size: 0.95rem;
+}
+
 .login-actions {
     display: flex;
     justify-content: center;
@@ -84,6 +118,20 @@
 
     .success-message {
         color: #66bb6a;
+    }
+
+    .code-box {
+        background: #132f46;
+        border-color: #64b5f6;
+        color: #e3f2fd;
+    }
+
+    .copy-feedback {
+        color: #66bb6a;
+    }
+
+    .code-hint {
+        color: #aaa;
     }
 }
 

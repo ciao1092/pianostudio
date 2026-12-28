@@ -10,10 +10,10 @@ on_login_clicked(GtkButton *button, gpointer user_data)
 }
 
 static void
-on_cookie_clicked(GtkButton *button, gpointer user_data)
+on_code_clicked(GtkButton *button, gpointer user_data)
 {
     (void) button;
-    app_start_login_with_cookie(user_data);
+    app_start_login_with_code(user_data);
 }
 
 static void
@@ -21,7 +21,7 @@ on_nextcloud_clicked(GtkButton *button, gpointer user_data)
 {
     (void) button;
     App *app = user_data;
-    gchar *url = api_url(&app->api, "login/nextcloud");
+    gchar *url = api_url(&app->api, "login/nextcloud?client=1");
     app_open_in_browser(app, url);
     g_free(url);
 }
@@ -134,40 +134,36 @@ login_view_build(App *app)
     g_signal_connect(nextcloud, "clicked", G_CALLBACK(on_nextcloud_clicked), app);
     gtk_box_append(GTK_BOX(other), nextcloud);
 
-    GtkWidget *open_web = gtk_button_new_with_label("Apri la versione web");
-    g_signal_connect(open_web, "clicked", G_CALLBACK(on_open_web_clicked), app);
-    gtk_box_append(GTK_BOX(other), open_web);
-
-    gtk_box_append(GTK_BOX(other), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
-    gtk_box_append(GTK_BOX(other), label_row("Cookie di sessione Nextcloud"));
+    gtk_box_append(GTK_BOX(other), label_row("Codice di accesso Nextcloud"));
 
     GtkWidget *note = gtk_label_new(
-        "Dopo l’accesso con Nextcloud nel browser, copiare il cookie di sessione: "
-        "DevTools (F12) → Storage/Application → Cookies → https://ccond.net → "
-        "TUTTI i valori «pianostudio-auth», «pianostudio-authC1», «pianostudio-authC2»… "
-        "(il cookie può essere diviso in più parti) oppure l’intera riga "
-        "«Cookie: …», poi incollare qui e accedere.");
+        "Dopo l’accesso con Nextcloud nel browser, la pagina mostra un codice "
+        "temporaneo. Copialo, incollalo qui e premi «Accedi con codice».");
     gtk_label_set_xalign(GTK_LABEL(note), 0.0);
     gtk_label_set_wrap(GTK_LABEL(note), TRUE);
     gtk_label_set_max_width_chars(GTK_LABEL(note), 52);
     gtk_widget_add_css_class(note, "dim-label");
     gtk_box_append(GTK_BOX(other), note);
 
-    app->login_cookie_text = gtk_text_view_new();
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(app->login_cookie_text), GTK_WRAP_CHAR);
-    gtk_widget_add_css_class(app->login_cookie_text, "monospace");
-    GtkWidget *cookie_scrolled = gtk_scrolled_window_new();
-    gtk_widget_add_css_class(cookie_scrolled, "frame");
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(cookie_scrolled),
-                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_widget_set_size_request(cookie_scrolled, -1, 68);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(cookie_scrolled),
-                                  app->login_cookie_text);
-    gtk_box_append(GTK_BOX(other), cookie_scrolled);
+    app->login_code_entry = gtk_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_code_entry), "ABCD-EFGH");
+    gtk_entry_set_max_length(GTK_ENTRY(app->login_code_entry), 16);
+    gtk_entry_set_input_purpose(GTK_ENTRY(app->login_code_entry),
+                                GTK_INPUT_PURPOSE_FREE_FORM);
+    gtk_widget_add_css_class(app->login_code_entry, "monospace");
+    g_signal_connect_swapped(app->login_code_entry, "activate",
+                             G_CALLBACK(app_start_login_with_code), app);
+    gtk_box_append(GTK_BOX(other), app->login_code_entry);
 
-    GtkWidget *cookie_button = gtk_button_new_with_label("Accedi con cookie");
-    g_signal_connect(cookie_button, "clicked", G_CALLBACK(on_cookie_clicked), app);
-    gtk_box_append(GTK_BOX(other), cookie_button);
+    app->login_code_button = gtk_button_new_with_label("Accedi con codice");
+    g_signal_connect(app->login_code_button, "clicked", G_CALLBACK(on_code_clicked), app);
+    gtk_box_append(GTK_BOX(other), app->login_code_button);
+
+    gtk_box_append(GTK_BOX(other), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
+
+    GtkWidget *open_web = gtk_button_new_with_label("Apri la versione web");
+    g_signal_connect(open_web, "clicked", G_CALLBACK(on_open_web_clicked), app);
+    gtk_box_append(GTK_BOX(other), open_web);
 
     return page;
 }

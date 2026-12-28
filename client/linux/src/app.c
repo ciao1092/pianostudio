@@ -93,6 +93,8 @@ app_set_busy(App *app, gboolean busy)
     }
     if (app->login_button)
         gtk_widget_set_sensitive(app->login_button, !busy);
+    if (app->login_code_button)
+        gtk_widget_set_sensitive(app->login_code_button, !busy);
 }
 
 /* ------------------------------------------------------------ fullscreen / cursor */
@@ -733,21 +735,60 @@ app_start_login_silent(App *app)
                      app->cfg.password, TRUE, TRUE);
 }
 
+static void code_auth_status_done(ApiResult *result, gpointer user_data);
+
 static void
-cookie_login_done(ApiResult *result, gpointer user_data)
+code_exchange_done(ApiResult *result, gpointer user_data)
 {
     App *app = user_data;
-    app_set_busy(app, FALSE);
 
     if (result->error) {
         app_show_login(app, result->error);
         return;
     }
+    if (result->status == 429) {
+        g_clear_pointer(&app->api.cookie, g_free);
+        app_show_login(app, "Troppi tentativi. Attendere qualche minuto e riprovare.");
+        return;
+    }
+    if (result->status == 400 || result->status == 401 || result->status == 404) {
+        g_clear_pointer(&app->api.cookie, g_free);
+        app_show_login(app, "Codice non valido o scaduto. "
+                            "Generare un nuovo codice dal browser e riprovare.");
+        return;
+    }
     if (result->status != 200) {
         g_clear_pointer(&app->api.cookie, g_free);
-        app_show_login(app, "Cookie non valido o sessione scaduta. "
-                            "Copiare di nuovo tutti i cookie pianostudio-auth "
-                            "(compresi pianostudio-authC1, C2, … se presenti).");
+        app_show_login(app, "Accesso non riuscito. Riprovare.");
+        return;
+    }
+    if (!result->set_cookie || result->set_cookie[0] == '\0') {
+        g_clear_pointer(&app->api.cookie, g_free);
+        app_show_login(app, "Il server non ha restituito una sessione valida. Riprovare.");
+        return;
+    }
+
+    g_free(app->api.cookie);
+    app->api.cookie = g_strdup(result->set_cookie);
+    if (app->login_error)
+        gtk_widget_set_visible(app->login_error, FALSE);
+    api_perform_async(&app->api, API_GET, "auth-status", NULL, code_auth_status_done, app);
+}
+
+static void
+code_auth_status_done(ApiResult *result, gpointer user_data)
+{
+    App *app = user_data;
+
+    if (result->error) {
+        g_clear_pointer(&app->api.cookie, g_free);
+        app_show_login(app, result->error);
+        return;
+    }
+    if (result->status != 200) {
+        g_clear_pointer(&app->api.cookie, g_free);
+        app_show_login(app, "Codice non valido o sessione scaduta. "
+                            "Generare un nuovo codice dal browser e riprovare.");
         return;
     }
 
@@ -762,37 +803,38 @@ cookie_login_done(ApiResult *result, gpointer user_data)
     g_free(app->cfg.base_url);
     app->cfg.base_url = g_strdup(app->api.base_url);
     config_save(&app->cfg);
+    if (app->login_code_entry)
+        gtk_editable_set_text(GTK_EDITABLE(app->login_code_entry), "");
     app_enter_main(app);
 }
 
 void
-app_start_login_with_cookie(App *app)
+app_start_login_with_code(App *app)
 {
-    if (!app->login_cookie_text) return;
+    if (!app || app->busy || !app->login_code_entry) return;
 
-    GtkTextBuffer *buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->login_cookie_text));
-    GtkTextIter start_iter, end_iter;
-    gtk_text_buffer_get_bounds(buffer, &start_iter, &end_iter);
-    gchar *pasted = gtk_text_buffer_get_text(buffer, &start_iter, &end_iter, TRUE);
-    gchar *cookie = api_extract_auth_cookie(pasted);
-    g_free(pasted);
-
-    if (!cookie) {
-        app_show_login(app, "Cookie non valido: incollare il valore di "
-                            "pianostudio-auth (o l’intera riga Cookie: …).");
+    gchar *code = g_strstrip(g_strdup(
+        gtk_editable_get_text(GTK_EDITABLE(app->login_code_entry))));
+    if (code[0] == '\0') {
+        g_free(code);
+        app_show_login(app, "Inserire il codice mostrato dal browser.");
         return;
     }
 
     const gchar *base_url = app->login_base_url
         ? gtk_editable_get_text(GTK_EDITABLE(app->login_base_url)) : app->cfg.base_url;
     api_client_set_base_url(&app->api, base_url);
-    g_free(app->api.cookie);
-    app->api.cookie = cookie;
+    g_clear_pointer(&app->api.cookie, g_free);
+
+    gchar *payload = api_build_exchange_json(code);
+    g_free(code);
 
     app_set_busy(app, TRUE);
     if (app->login_error)
         gtk_widget_set_visible(app->login_error, FALSE);
-    api_perform_async(&app->api, API_GET, "auth-status", NULL, cookie_login_done, app);
+    api_perform_async(&app->api, API_POST, "auth/exchange", payload,
+                      code_exchange_done, app);
+    g_free(payload);
 }
 
 static void

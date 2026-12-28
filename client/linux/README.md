@@ -77,7 +77,7 @@ Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
 `json-glib-devel`, `libcurl-devel`, `libcanberra-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.2-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.3-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
@@ -101,7 +101,7 @@ Requirements: `dpkg-deb` (from `dpkg`), `gcc`, `meson`, `ninja-build`,
 `libcurl4-gnutls-dev`) and `libcanberra-dev`.
 
 ```sh
-sudo apt install ./dist/pianostudio-client_1.0.2-1_amd64.deb
+sudo apt install ./dist/pianostudio-client_1.0.3-1_amd64.deb
 ```
 
 The package is architecture-specific (`amd64` on x86_64, `arm64` on
@@ -121,21 +121,19 @@ build dependencies are installed.
   validated with `GET /auth-status`. Optional “Ricorda accesso” stores the
   PIN as well so an expired cookie can be renewed automatically.
 - **Nextcloud (OIDC) login:** under the collapsed **Other options**
-  section on the login screen. The button opens
-  `https://ccond.net/pianostudio/login/nextcloud` in the default browser;
-  the session cookie is issued to the browser in that flow, so to use the
-  Nextcloud session in this app, copy the `pianostudio-auth` cookie value
-  (DevTools F12 → Storage/Application → Cookies → `https://ccond.net`) and
-  paste it into **Accedi con cookie** in the same section — a bare value,
-  a `pianostudio-auth=…` pair, or a full `Cookie:` header are all accepted,
-  and the app validates it against `/auth-status` before entering. Large
-  tickets are sent by ASP.NET as **chunked cookies**
-  (`pianostudio-auth=chunks-N` plus `pianostudio-authC1…CN`): paste all of
-  those rows together (or the whole `Cookie:` header) and they are
-  reassembled automatically. The validated cookie is then persisted like a
-  PIN-login session, and renewals (the cookie is sliding) are saved back
-  automatically. **Apri la versione web** in that section simply opens the
-  web app in the browser.
+  section on the login screen, click **Accedi con Nextcloud nel browser**.
+  The app opens
+  `https://ccond.net/pianostudio/login/nextcloud?client=1` in the default
+  browser; after the normal Nextcloud login the browser shows a short,
+  one-time code (for example `ABCD-EFGH`, valid for 5 minutes). Copy it into
+  **Codice di accesso Nextcloud** in the app and press **Accedi con codice**
+  (or Enter). The app exchanges the code for its own session cookie via
+  `POST /auth/exchange` (chunked cookies are reassembled automatically) and
+  validates it against `/auth-status` before entering. Each code can be used
+  once; to get a new one, click **Accedi con Nextcloud nel browser** again.
+  The session is then persisted like a PIN-login session, and renewals (the
+  cookie is sliding) are saved back automatically. **Apri la versione web**
+  in that section simply opens the web app in the browser.
 
 Settings and session live in
 `$XDG_CONFIG_HOME/pianostudio-client/config.ini`
@@ -166,6 +164,9 @@ as “session expired” rather than parsed as a login page.
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
 | `/login` | `POST {username, password}` | 200 + `Set-Cookie: pianostudio-auth=…`, 401 on bad credentials |
+| `/login/nextcloud?client=1` | `GET` | starts the browser OIDC flow, ending on the one-time code page |
+| `/login/code` | `GET` (browser, authenticated) | shows a 5-minute one-time code for the desktop client |
+| `/auth/exchange` | `POST {code}` | 200 + `Set-Cookie: pianostudio-auth=…` (possibly chunked); 401 invalid/expired, 429 rate-limited |
 | `/auth-status` | `GET` | 200 iff the session cookie is valid |
 | `/user` | `GET` | `{userName, fullName, local}` |
 | `/pianostudio.json` | `GET` | `[{id, startDateTime, endDateTime, materia, argomento}]` |

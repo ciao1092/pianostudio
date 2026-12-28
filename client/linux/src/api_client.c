@@ -53,77 +53,6 @@ api_url(const ApiClient *api, const gchar *relative_path)
     return g_strconcat(api->base_url ? api->base_url : API_DEFAULT_BASE_URL, path, NULL);
 }
 
-/* Extracts the token after `marker` up to the usual Cookie separators. */
-static gchar *
-extract_cookie_token(const gchar *text, const gchar *marker)
-{
-    const gchar *start = strstr(text, marker);
-    if (!start) return NULL;
-    start += strlen(marker);
-    if (*start == '"') start++; /* quoted value: skip opening quote */
-    const gchar *end = start;
-    while (*end && *end != ';' && *end != ',' && *end != '"' &&
-           *end != ' ' && *end != '\t' && *end != '\r' && *end != '\n')
-        end++;
-    return g_strndup(start, end - start);
-}
-
-gchar *
-api_extract_auth_cookie(const gchar *text)
-{
-    if (!text) return NULL;
-
-    gchar *value = extract_cookie_token(text, API_COOKIE_NAME "=");
-
-    if (value && g_str_has_prefix(value, "chunks-")) {
-        /* ASP.NET chunked cookie: the main value is just "chunks-<n>";
-           the ticket continues in <name>C1 .. <name>Cn, which must all
-           be present in the pasted text (e.g. copied from DevTools). */
-        gint chunks = atoi(value + strlen("chunks-"));
-        if (chunks <= 0 || chunks > 20) {
-            g_free(value);
-            return NULL;
-        }
-        GString *joined = g_string_new(NULL);
-        g_string_printf(joined, "%s=%s", API_COOKIE_NAME, value);
-        g_free(value);
-        for (gint i = 1; i <= chunks; i++) {
-            gchar *chunk_marker = g_strdup_printf("%sC%d=", API_COOKIE_NAME, i);
-            gchar *chunk_value = extract_cookie_token(text, chunk_marker);
-            g_free(chunk_marker);
-            if (!chunk_value || chunk_value[0] == '\0' || strlen(chunk_value) < 4) {
-                g_free(chunk_value);
-                g_string_free(joined, TRUE);
-                return NULL;
-            }
-            g_string_append_printf(joined, "; %sC%d=%s", API_COOKIE_NAME, i, chunk_value);
-            g_free(chunk_value);
-        }
-        return g_string_free(joined, FALSE);
-    }
-
-    if (!value) {
-        /* Bare value pasted from DevTools: a single token without
-           '=', ';' or whitespace (otherwise it is some other cookie). */
-        gchar *trimmed = g_strstrip(g_strdup(text));
-        if (trimmed[0] != '\0' && !strchr(trimmed, '=') && !strchr(trimmed, ';') &&
-            !strchr(trimmed, ' ') && !strchr(trimmed, '\t') &&
-            !strchr(trimmed, '\r') && !strchr(trimmed, '\n'))
-            value = g_strdup(trimmed);
-        g_free(trimmed);
-        if (!value) return NULL;
-    }
-
-    gchar *cleaned = g_strstrip(value);
-    if (strlen(cleaned) < 10) {
-        g_free(value);
-        return NULL;
-    }
-    gchar *result = g_strconcat(API_COOKIE_NAME "=", cleaned, NULL);
-    g_free(value);
-    return result;
-}
-
 /* ------------------------------------------------------------ transport */
 
 typedef struct {
@@ -413,6 +342,23 @@ api_build_login_json(const gchar *username, const gchar *password)
     json_builder_add_string_value(builder, username ? username : "");
     json_builder_set_member_name(builder, "password");
     json_builder_add_string_value(builder, password ? password : "");
+    json_builder_end_object(builder);
+
+    JsonGenerator *generator = json_generator_new();
+    json_generator_set_root(generator, json_builder_get_root(builder));
+    gchar *text = json_generator_to_data(generator, NULL);
+    g_object_unref(generator);
+    g_object_unref(builder);
+    return text;
+}
+
+gchar *
+api_build_exchange_json(const gchar *code)
+{
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    json_builder_set_member_name(builder, "code");
+    json_builder_add_string_value(builder, code ? code : "");
     json_builder_end_object(builder);
 
     JsonGenerator *generator = json_generator_new();

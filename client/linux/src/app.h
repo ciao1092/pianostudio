@@ -76,7 +76,8 @@ typedef struct {
     GtkWidget *login_button;
     GtkWidget *login_spinner;
     GtkWidget *login_expander;
-    GtkWidget *login_cookie_text; /* GtkTextView for pasted cookie */
+    GtkWidget *login_code_entry;  /* one-time code shown after Nextcloud login */
+    GtkWidget *login_code_button;
 
     /* main page chrome */
     GtkWidget *user_label;
@@ -130,7 +131,7 @@ GtkWidget *edit_view_build(App *app);
 void app_try_restore(App *app);
 void app_start_login(App *app);
 void app_start_login_silent(App *app);
-void app_start_login_with_cookie(App *app);
+void app_start_login_with_code(App *app);
 void app_logout(App *app);
 void app_enter_main(App *app);
 void app_show_login(App *app, const gchar *error_message);

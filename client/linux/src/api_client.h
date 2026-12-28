@@ -38,13 +38,6 @@ void api_client_set_base_url(ApiClient *api, const gchar *base_url);
 gchar *api_normalize_base_url(const gchar *base_url);
 gchar *api_url(const ApiClient *api, const gchar *relative_path);
 
-/**
- * Extracts a usable "pianostudio-auth=<value>" cookie string from pasted
- * text: a bare cookie value, a "pianostudio-auth=…" pair, or a full
- * Cookie header. Returns NULL when no plausible value is found.
- */
-gchar *api_extract_auth_cookie(const gchar *text);
-
 /** Synchronous request (call from a worker thread or --probe mode). */
 ApiResult *api_perform(ApiClient *api, ApiMethod method, const gchar *path, const gchar *json_body);
 
@@ -56,6 +49,7 @@ void api_result_free(ApiResult *result);
 
 /* ---- payload builders (JSON strings owned by the caller) ---- */
 gchar *api_build_login_json(const gchar *username, const gchar *password);
+gchar *api_build_exchange_json(const gchar *code);
 gchar *api_build_update_json(gint id, const gchar *start_iso, const gchar *end_iso,
                              const gchar *materia, const gchar *argomento, gboolean deleted);
 

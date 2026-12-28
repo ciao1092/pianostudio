@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Accesso Nextcloud - Piano di studio</title>
+
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="login.css" />
+</head>
+
+<body>
+    <div class="container">
+        <h1>Piano di studio</h1>
+
+        <div class="login-box code-login-box">
+            <h2>Accesso completato</h2>
+            <p>Inserisci questo codice in Piano di studio:</p>
+
+            <div class="code-box" id="code" aria-label="Codice di accesso">{{CODE}}</div>
+
+            <div class="login-actions">
+                <button type="button" id="copy-button">Copia codice</button>
+            </div>
+
+            <p class="copy-feedback" id="copy-feedback" aria-live="polite"></p>
+            <p class="code-hint">
+                Il codice scade tra 5 minuti e può essere usato una sola volta.
+                Dopo averlo copiato, puoi chiudere questa scheda.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const codeElement = document.getElementById("code");
+        const copyButton = document.getElementById("copy-button");
+        const feedback = document.getElementById("copy-feedback");
+        const code = codeElement.textContent.trim();
+
+        copyButton.addEventListener("click", async () => {
+            let copied = false;
+
+            try {
+                await navigator.clipboard.writeText(code);
+                copied = true;
+            } catch {
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(codeElement);
+                selection.removeAllRanges();
+                selection.addRange(range);
+
+                try {
+                    copied = document.execCommand("copy");
+                } catch {
+                    copied = false;
+                }
+            }
+
+            feedback.textContent = copied
+                ? "Codice copiato negli appunti."
+                : "Copia non riuscita: seleziona il codice e copialo manualmente.";
+        });
+    </script>
+</body>
+
+</html>

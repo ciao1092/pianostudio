@@ -1,3 +1,11 @@
+pianostudio-client (1.0.3-1) unstable; urgency=medium
+
+  * Add the short-code Nextcloud login flow: the desktop client exchanges the
+    one-time code shown in the browser via /auth/exchange instead of copying
+    session cookies.
+
+ -- Carlo <carlo.condo@outlook.com>  Mon, 28 Dec 2026 13:00:00 +0100
+
 pianostudio-client (1.0.2-1) unstable; urgency=medium
 
   * Initial Debian packaging.

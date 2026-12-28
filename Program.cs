@@ -115,6 +115,7 @@ internal class Program
 
 
         builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<ShortCodeLoginStore>();
 
         // // Add services to the container.
         // // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -224,15 +225,54 @@ internal class Program
                 return Results.Ok();
             }).AllowAnonymous();
 
-        app.MapGet("/pianostudio/login/nextcloud", async () =>
+        app.MapGet("/pianostudio/login/nextcloud", (string? client) =>
                 {
+                    var isDesktopClient =
+                        string.Equals(client, "1", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(client, "desktop", StringComparison.OrdinalIgnoreCase);
+
                     return Results.Challenge(
                         new AuthenticationProperties
                         {
-                            RedirectUri = "/pianostudio/"
+                            RedirectUri = isDesktopClient
+                                ? "/pianostudio/login/code"
+                                : "/pianostudio/"
                         }, [OpenIdConnectDefaults.AuthenticationScheme]
                     );
                 }).AllowAnonymous();
+
+        app.MapGet("/pianostudio/login/code", (ClaimsPrincipal user, ShortCodeLoginStore loginCodes) =>
+        {
+            var code = loginCodes.CreateCode(user);
+            var templatePath = Path.Combine(
+                app.Environment.ContentRootPath,
+                "static",
+                "login-code.html");
+            var html = File.ReadAllText(templatePath)
+                .Replace("{{CODE}}", WebUtility.HtmlEncode(code));
+
+            return Results.Content(html, "text/html; charset=utf-8");
+        }).RequireAuthorization();
+
+        app.MapPost("/pianostudio/auth/exchange", async (ExchangeLoginRequest request,
+            HttpContext ctx, ShortCodeLoginStore loginCodes) =>
+        {
+            var clientKey = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            if (loginCodes.IsRateLimited(clientKey))
+            {
+                return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            }
+
+            if (!loginCodes.TryRedeem(request.Code, out var principal))
+            {
+                loginCodes.RecordFailure(clientKey);
+                return Results.Unauthorized();
+            }
+
+            loginCodes.ResetFailures(clientKey);
+            await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal!);
+            return Results.Ok();
+        }).AllowAnonymous();
 
         app.MapGet("/pianostudio/auth-status", (ClaimsPrincipal user) =>
         {
