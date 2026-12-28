@@ -1,0 +1,199 @@
+/* "Condividi PDF" dialog on the main schedule page. */
+.pdf-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(10, 16, 27, 0.5);
+    box-sizing: border-box;
+}
+
+.pdf-modal {
+    width: 100%;
+    max-width: 460px;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 1.5rem;
+    border-radius: 14px;
+    background: #fff;
+    color: #1f2933;
+    box-shadow: 0 18px 50px rgba(10, 16, 27, 0.35);
+}
+
+.pdf-modal h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.35rem;
+    color: #1f4e79;
+}
+
+.pdf-modal-subtitle {
+    margin: 0 0 1.1rem;
+    color: #64748b;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.pdf-scope-options {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.pdf-scope-options legend {
+    margin-bottom: 0.45rem;
+    padding: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.pdf-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid #d7dee8;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pdf-option:hover {
+    background: #f4f8fc;
+    border-color: #b9cbe0;
+}
+
+.pdf-option:has(input:checked) {
+    background: #eef5fc;
+    border-color: #1f4e79;
+}
+
+.pdf-option input[type="radio"] {
+    margin: 0.2rem 0 0;
+    accent-color: #1f4e79;
+    flex-shrink: 0;
+}
+
+.pdf-option span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.pdf-option strong {
+    font-size: 0.95rem;
+}
+
+.pdf-option small {
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+.pdf-error {
+    margin: 0.9rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #a12626;
+    font-size: 0.88rem;
+}
+
+.pdf-actions {
+    margin-top: 1.25rem;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.pdf-actions button {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.pdf-actions button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.pdf-actions .pdf-primary {
+    background: #1f4e79;
+    border-color: #1f4e79;
+    color: #fff;
+}
+
+.pdf-actions .pdf-primary:hover:not(:disabled) {
+    background: #173d60;
+}
+
+.pdf-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    z-index: 12000;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 2rem);
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: #1f2933;
+    color: #fff;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 24px rgba(10, 16, 27, 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+    .pdf-modal {
+        background: #1c1f24;
+        color: #e6edf3;
+    }
+
+    .pdf-modal h2 {
+        color: #90caf9;
+    }
+
+    .pdf-modal-subtitle,
+    .pdf-scope-options legend,
+    .pdf-option small {
+        color: #9aa7b8;
+    }
+
+    .pdf-option {
+        border-color: #3a414b;
+    }
+
+    .pdf-option:hover {
+        background: #252b33;
+        border-color: #52606f;
+    }
+
+    .pdf-option:has(input:checked) {
+        background: #1e3348;
+        border-color: #64b5f6;
+    }
+
+    .pdf-error {
+        background: #3b1d1d;
+        color: #f5b5b5;
+    }
+
+    .pdf-actions .pdf-primary {
+        background: #1f4e79;
+        border-color: #1f4e79;
+        color: #fff;
+    }
+
+    .pdf-actions .pdf-primary:hover:not(:disabled) {
+        background: #2a6397;
+    }
+}

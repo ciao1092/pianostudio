@@ -7,9 +7,11 @@
     <title>Piano di studio</title>
     <link rel="stylesheet" href="/pianostudio/current.css" />
     <link rel="stylesheet" href="/pianostudio/day.css" />
+    <link rel="stylesheet" href="/pianostudio/pdf-share.css" />
     <link rel="stylesheet" href="/pianostudio/fullscreen.css" />
     <link rel="icon" type="image/png" href="/pianostudio/icon.png" />
     <link rel="manifest" href="/pianostudio/manifest.json" />
+    <script defer src="/pianostudio/pianostudio-pdf.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
@@ -46,6 +48,7 @@
 
         <div class="info-bar">
             <a href="/pianostudio/edit" class="button"><button>Modifica</button></a>
+            <button type="button" @click="openPdfDialog()">Condividi PDF</button>
             <button type="button" @click="toggleFullscreen()">Schermo intero</button>
             <!--button @click="logout()">Logout</button -->
         </div>
@@ -178,6 +181,54 @@
             <div class="fs-hint">F11 o Esc per uscire · R aggiorna</div>
         </footer>
     </div>
+
+    <!-- "Condividi PDF" dialog: exports the plan grouped day by day -->
+    <div class="pdf-modal-backdrop" x-show="showPdfDialog" x-cloak
+        @click.self="closePdfDialog()" @keydown.escape.window="closePdfDialog()">
+        <div class="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-dialog-title">
+            <h2 id="pdf-dialog-title">Condividi PDF</h2>
+            <p class="pdf-modal-subtitle">
+                Il PDF elenca gli slot giorno per giorno, con data, orari, materia e argomento.
+            </p>
+
+            <fieldset class="pdf-scope-options">
+                <legend>Giorni da includere</legend>
+                <label class="pdf-option">
+                    <input type="radio" name="pdfScope" value="upcoming" x-model="pdfScope" />
+                    <span>
+                        <strong>Da oggi in poi</strong>
+                        <small>Gli slot di oggi e dei giorni successivi</small>
+                    </span>
+                </label>
+                <label class="pdf-option">
+                    <input type="radio" name="pdfScope" value="selected" x-model="pdfScope" />
+                    <span>
+                        <strong>Solo il giorno selezionato</strong>
+                        <small x-text="selectedDayLabel()"></small>
+                    </span>
+                </label>
+                <label class="pdf-option">
+                    <input type="radio" name="pdfScope" value="all" x-model="pdfScope" />
+                    <span>
+                        <strong>Tutto il piano</strong>
+                        <small>Tutti i giorni presenti nell'agenda</small>
+                    </span>
+                </label>
+            </fieldset>
+
+            <p class="pdf-error" role="alert" x-show="pdfError" x-text="pdfError"></p>
+
+            <div class="pdf-actions">
+                <button type="button" @click="closePdfDialog()" :disabled="pdfBusy">Annulla</button>
+                <button type="button" @click="downloadSchedulePdf()" :disabled="pdfBusy">Scarica PDF</button>
+                <button type="button" class="pdf-primary" x-show="canSharePdfSupported"
+                    @click="shareSchedulePdf()" :disabled="pdfBusy"
+                    x-text="pdfBusy ? 'Apertura…' : 'Condividi PDF'"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pdf-toast" x-show="pdfNotice" x-cloak role="status" x-text="pdfNotice"></div>
     </div>
 
     <script>
@@ -198,8 +249,17 @@
                 fsError: "",
                 lastUpdated: null,
 
+                // "Condividi PDF" dialog state
+                showPdfDialog: false,
+                pdfScope: "upcoming",
+                pdfError: "",
+                pdfBusy: false,
+                pdfNotice: "",
+                canSharePdfSupported: false,
+
                 async init() {
                     this.setDefaultDate();
+                    this.canSharePdfSupported = this.detectPdfShareSupport();
                     this.installFullscreenWatchers();
                     this.syncFullscreen();
                     await this.loadSchedule();
@@ -445,6 +505,189 @@
 
                 isPausa(slot) {
                     return !!slot && (slot.materia || "").toLowerCase().includes("pausa");
+                },
+
+                /* ---------- "Condividi PDF" (giorno per giorno) ---------- */
+                detectPdfShareSupport() {
+                    try {
+                        if (!navigator.share || !navigator.canShare || typeof File === "undefined") {
+                            return false;
+                        }
+                        const probe = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "probe.pdf", {
+                            type: "application/pdf",
+                        });
+                        return navigator.canShare({ files: [probe] });
+                    } catch (error) {
+                        return false;
+                    }
+                },
+
+                selectedDayStart() {
+                    const parts = (this.selectedDate || "").split("-").map(Number);
+                    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+                    return new Date(parts[0], parts[1] - 1, parts[2]);
+                },
+
+                selectedDayLabel() {
+                    const day = this.selectedDayStart();
+                    if (!day) return "";
+                    return day.toLocaleDateString("it-IT", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                    }).replace(/^./, (c) => c.toUpperCase());
+                },
+
+                sameLocalDay(a, b) {
+                    return a.getFullYear() === b.getFullYear() &&
+                        a.getMonth() === b.getMonth() &&
+                        a.getDate() === b.getDate();
+                },
+
+                slotsForPdfScope(scope) {
+                    let slots = this.schedule.filter((slot) => !slot.deleted);
+                    if (scope === "selected") {
+                        const day = this.selectedDayStart();
+                        if (!day) return [];
+                        slots = slots.filter((slot) =>
+                            this.sameLocalDay(new Date(slot.startDateTime), day));
+                    } else if (scope === "upcoming") {
+                        const now = new Date();
+                        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                        slots = slots.filter((slot) =>
+                            new Date(slot.endDateTime) >= startOfToday);
+                    }
+                    return slots.sort((a, b) =>
+                        new Date(a.startDateTime) - new Date(b.startDateTime));
+                },
+
+                openPdfDialog() {
+                    this.pdfError = "";
+                    const hasUpcoming = this.slotsForPdfScope("upcoming").length > 0;
+                    const hasSelected = this.slotsForPdfScope("selected").length > 0;
+                    this.pdfScope = hasUpcoming ? "upcoming" : (hasSelected ? "selected" : "all");
+                    this.showPdfDialog = true;
+                },
+
+                closePdfDialog() {
+                    this.showPdfDialog = false;
+                    this.pdfError = "";
+                },
+
+                pdfFilename(scope) {
+                    const pad = (n) => String(n).padStart(2, "0");
+                    if (scope === "selected") {
+                        const day = this.selectedDayStart();
+                        if (day) {
+                            return `piano-di-studio-${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}.pdf`;
+                        }
+                    }
+                    if (scope === "upcoming") {
+                        const today = new Date();
+                        return `piano-di-studio-da-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}.pdf`;
+                    }
+                    return "piano-di-studio.pdf";
+                },
+
+                buildSchedulePdfBlob() {
+                    if (!window.PianoStudioPdf) {
+                        throw new Error("Generatore PDF non disponibile.");
+                    }
+                    const slots = this.slotsForPdfScope(this.pdfScope);
+                    if (slots.length === 0) {
+                        this.pdfError = "Nessuno slot da includere nel PDF per questa scelta.";
+                        return null;
+                    }
+                    return window.PianoStudioPdf.buildSchedulePdf(slots, {
+                        generatedAt: new Date(),
+                    });
+                },
+
+                showPdfNotice(message) {
+                    this.pdfNotice = message;
+                    clearTimeout(this._pdfNoticeTimer);
+                    this._pdfNoticeTimer = setTimeout(() => {
+                        this.pdfNotice = "";
+                    }, 3500);
+                },
+
+                triggerPdfDownload(blob, filename) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                },
+
+                async downloadSchedulePdf() {
+                    if (this.pdfBusy) return;
+                    this.pdfError = "";
+                    let blob;
+                    try {
+                        blob = this.buildSchedulePdfBlob();
+                    } catch (error) {
+                        console.error(error);
+                        this.pdfError = "Impossibile creare il PDF. Riprova.";
+                        return;
+                    }
+                    if (!blob) return;
+                    const filename = this.pdfFilename(this.pdfScope);
+                    this.triggerPdfDownload(blob, filename);
+                    this.closePdfDialog();
+                    this.showPdfNotice(`PDF scaricato: ${filename}`);
+                },
+
+                async shareSchedulePdf() {
+                    if (this.pdfBusy) return;
+                    this.pdfError = "";
+                    let blob;
+                    try {
+                        blob = this.buildSchedulePdfBlob();
+                    } catch (error) {
+                        console.error(error);
+                        this.pdfError = "Impossibile creare il PDF. Riprova.";
+                        return;
+                    }
+                    if (!blob) return;
+
+                    const filename = this.pdfFilename(this.pdfScope);
+                    let file;
+                    try {
+                        file = new File([blob], filename, { type: "application/pdf" });
+                    } catch (error) {
+                        this.triggerPdfDownload(blob, filename);
+                        this.closePdfDialog();
+                        this.showPdfNotice(`PDF scaricato: ${filename}`);
+                        return;
+                    }
+
+                    if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: [file] })) {
+                        this.triggerPdfDownload(blob, filename);
+                        this.closePdfDialog();
+                        this.showPdfNotice(`PDF scaricato: ${filename}`);
+                        return;
+                    }
+
+                    this.pdfBusy = true;
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: "Piano di studio",
+                            text: "Piano di studio giorno per giorno",
+                        });
+                        this.closePdfDialog();
+                        this.showPdfNotice("PDF condiviso");
+                    } catch (error) {
+                        if (error && error.name === "AbortError") return;
+                        console.error(error);
+                        this.pdfError = "Condivisione non riuscita. Prova a scaricare il PDF.";
+                    } finally {
+                        this.pdfBusy = false;
+                    }
                 },
 
                 /* ---------- fullscreen "Adesso" dashboard helpers ---------- */
