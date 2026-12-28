@@ -19,10 +19,17 @@
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
         <nav class="navbar" x-show="user" x-cloak>
-            <span>
-                Welcome, <strong x-text="user.fullName"></strong>
-                <span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span>
-                <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
+            <span class="navbar-user">
+                <span class="avatar" aria-hidden="true">
+                    <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
+                    <img x-show="user.picture && !userPictureFailed" :src="user.picture" alt=""
+                        @error="userPictureFailed = true" />
+                </span>
+                <span>
+                    Welcome, <strong x-text="user.fullName"></strong>
+                    <span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span>
+                    <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
+                </span>
             </span>
 
             <form method="post" action="logout">
@@ -240,6 +247,7 @@
                 currentTime: "",
                 selectedDate: "",
                 user: null,
+                userPictureFailed: false,
                 showPastSlots: false, // Tracks the "Mostra terminati" state
                 now: new Date(),
 
@@ -698,6 +706,12 @@
                         second: "2-digit",
                         hour12: false,
                     });
+                },
+
+                userInitial() {
+                    if (!this.user) return "";
+                    const name = (this.user.fullName || "").trim() || (this.user.userName || "").trim();
+                    return name ? name.charAt(0).toUpperCase() : "?";
                 },
 
                 fsUserText() {

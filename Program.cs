@@ -120,6 +120,7 @@ internal class Program
                 options.ClaimActions.MapUniqueJsonKey(ClaimTypes.GivenName, "given_name");
                 options.ClaimActions.MapUniqueJsonKey(ClaimTypes.Surname, "family_name");
                 options.ClaimActions.MapUniqueJsonKey(ClaimTypes.Email, "email");
+                options.ClaimActions.MapUniqueJsonKey("picture", "picture");
 
             });
 
@@ -198,6 +199,7 @@ internal class Program
                 // GivenName = user.FindFirstValue(ClaimTypes.GivenName),
                 // Surname = user.FindFirstValue(ClaimTypes.Surname),
                 FullName = $"{user.FindFirstValue(ClaimTypes.GivenName)} {user.FindFirstValue(ClaimTypes.Surname)}".Trim(),
+                Picture = user.FindFirstValue("picture"),
                 Local = IsLocal(user),
             });
         }).RequireAuthorization();
