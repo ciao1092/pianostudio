@@ -133,10 +133,10 @@
                             const params = new URLSearchParams(window.location.search);
                             const returnUrl = params.get("ReturnUrl");
 
-                            if (returnUrl && returnUrl.startsWith("/")) {
+                            if (returnUrl && returnUrl.startsWith("/") && !returnUrl.startsWith("//")) {
                                 window.location.href = returnUrl;
                             } else {
-                                window.location.href = ".";
+                                window.location.href = "/pianostudio/";
                             }
                         }, 500);
                     } catch {
