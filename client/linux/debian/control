@@ -26,5 +26,5 @@ Description: desktop client for Piano di Studio
  .
  It provides the day view ("Oggi"), the current and upcoming slots ("Adesso"),
  and the full editing table ("Modifica") with add, edit and delete slots.
- Login uses the local PIN or a one-time Nextcloud code obtained in the
- browser, and it plays a chime when a slot begins or ends.
+ Login uses a one-time Nextcloud code obtained in the browser by default,
+ with a local PIN fallback, and it plays a chime when a slot begins or ends.

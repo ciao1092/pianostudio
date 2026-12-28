@@ -1,3 +1,10 @@
+pianostudio-client (1.0.4-1) unstable; urgency=medium
+
+  * Make the Nextcloud short-code login the default login flow and move local
+    PIN login under the collapsed Accesso locale (PIN) section.
+
+ -- Carlo <carlo.condo@outlook.com>  Mon, 28 Dec 2026 13:20:00 +0100
+
 pianostudio-client (1.0.3-1) unstable; urgency=medium
 
   * Add the short-code Nextcloud login flow: the desktop client exchanges the

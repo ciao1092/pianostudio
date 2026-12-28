@@ -4,7 +4,7 @@
 %global _build_id_links none
 
 Name:           pianostudio-client
-Version:        1.0.3
+Version:        1.0.4
 Release:        1%{?dist}
 Summary:        Desktop client for Piano di Studio
 
@@ -29,8 +29,8 @@ https://ccond.net/pianostudio/.
 
 It provides the day view ("Oggi"), the current and upcoming slots ("Adesso"),
 and the full editing table ("Modifica") with add, edit and delete slots.
-Login uses the local PIN or a one-time Nextcloud code obtained in the
-browser.
+Login uses a one-time Nextcloud code obtained in the browser by default,
+with a local PIN fallback.
 
 %prep
 %autosetup
@@ -49,6 +49,9 @@ browser.
 %{_datadir}/icons/hicolor/512x512/apps/net.ccond.pianostudio.png
 
 %changelog
+* Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.4-1
+- Make the Nextcloud short-code login the default login flow
+
 * Mon Dec 28 2026 Carlo <carlo.condo@outlook.com> - 1.0.3-1
 - Add short-code Nextcloud login flow for the desktop client
 

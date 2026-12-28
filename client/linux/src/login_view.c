@@ -76,31 +76,35 @@ login_view_build(App *app)
     gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_base_url), "https://ccond.net/pianostudio/");
     gtk_editable_set_text(GTK_EDITABLE(app->login_base_url),
                           app->cfg.base_url ? app->cfg.base_url : API_DEFAULT_BASE_URL);
-    g_signal_connect_swapped(app->login_base_url, "activate", G_CALLBACK(app_start_login), app);
     gtk_box_append(GTK_BOX(center), app->login_base_url);
 
-    gtk_box_append(GTK_BOX(center), label_row("Nome utente"));
-    app->login_username = gtk_entry_new();
-    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_username), "admin");
-    gtk_editable_set_text(GTK_EDITABLE(app->login_username),
-                          app->cfg.username ? app->cfg.username : "admin");
-    gtk_box_append(GTK_BOX(center), app->login_username);
+    /* Default flow: Nextcloud login in the browser, then paste the
+       one-time code shown by the server. */
+    GtkWidget *nextcloud = gtk_button_new_with_label("Accedi con Nextcloud nel browser");
+    gtk_widget_add_css_class(nextcloud, "suggested-action");
+    g_signal_connect(nextcloud, "clicked", G_CALLBACK(on_nextcloud_clicked), app);
+    gtk_box_append(GTK_BOX(center), nextcloud);
 
-    gtk_box_append(GTK_BOX(center), label_row("PIN"));
-    app->login_password = gtk_entry_new();
-    gtk_entry_set_visibility(GTK_ENTRY(app->login_password), FALSE);
-    gtk_entry_set_input_purpose(GTK_ENTRY(app->login_password), GTK_INPUT_PURPOSE_PASSWORD);
-    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_password), "PIN a 6 cifre");
-    if (app->cfg.remember_credentials && app->cfg.password)
-        gtk_editable_set_text(GTK_EDITABLE(app->login_password), app->cfg.password);
-    g_signal_connect_swapped(app->login_password, "activate", G_CALLBACK(app_start_login), app);
-    gtk_box_append(GTK_BOX(center), app->login_password);
+    gtk_box_append(GTK_BOX(center), label_row("Codice di accesso Nextcloud"));
 
-    app->login_remember = gtk_check_button_new_with_label(
-        "Ricorda accesso su questo computer");
-    gtk_check_button_set_active(GTK_CHECK_BUTTON(app->login_remember),
-                                app->cfg.remember_credentials);
-    gtk_box_append(GTK_BOX(center), app->login_remember);
+    GtkWidget *note = gtk_label_new(
+        "Dopo l’accesso con Nextcloud nel browser, la pagina mostra un codice "
+        "temporaneo. Copialo, incollalo qui e premi «Accedi con codice».");
+    gtk_label_set_xalign(GTK_LABEL(note), 0.0);
+    gtk_label_set_wrap(GTK_LABEL(note), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(note), 52);
+    gtk_widget_add_css_class(note, "dim-label");
+    gtk_box_append(GTK_BOX(center), note);
+
+    app->login_code_entry = gtk_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_code_entry), "ABCD-EFGH");
+    gtk_entry_set_max_length(GTK_ENTRY(app->login_code_entry), 16);
+    gtk_entry_set_input_purpose(GTK_ENTRY(app->login_code_entry),
+                                GTK_INPUT_PURPOSE_FREE_FORM);
+    gtk_widget_add_css_class(app->login_code_entry, "monospace");
+    g_signal_connect_swapped(app->login_code_entry, "activate",
+                             G_CALLBACK(app_start_login_with_code), app);
+    gtk_box_append(GTK_BOX(center), app->login_code_entry);
 
     app->login_error = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(app->login_error), 0.0);
@@ -111,59 +115,57 @@ login_view_build(App *app)
 
     GtkWidget *actions = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     app->login_spinner = gtk_spinner_new();
-    /* Hidden while idle so the Accedi button stays flush left. */
+    /* Hidden while idle so the Accedi con codice button stays flush left. */
     gtk_widget_set_visible(app->login_spinner, FALSE);
     gtk_box_append(GTK_BOX(actions), app->login_spinner);
-    app->login_button = gtk_button_new_with_label("Accedi");
-    gtk_widget_add_css_class(app->login_button, "suggested-action");
-    gtk_widget_set_hexpand(app->login_button, TRUE);
-    g_signal_connect(app->login_button, "clicked", G_CALLBACK(on_login_clicked), app);
-    gtk_box_append(GTK_BOX(actions), app->login_button);
+    app->login_code_button = gtk_button_new_with_label("Accedi con codice");
+    gtk_widget_set_hexpand(app->login_code_button, TRUE);
+    g_signal_connect(app->login_code_button, "clicked", G_CALLBACK(on_code_clicked), app);
+    gtk_box_append(GTK_BOX(actions), app->login_code_button);
     gtk_box_append(GTK_BOX(center), actions);
 
-    /* Secondary access methods, collapsed by default. */
-    app->login_expander = gtk_expander_new("Other options");
+    /* Local PIN fallback, collapsed by default. */
+    app->login_expander = gtk_expander_new("Accesso locale (PIN)");
     gtk_expander_set_expanded(GTK_EXPANDER(app->login_expander), FALSE);
     gtk_box_append(GTK_BOX(center), app->login_expander);
 
-    GtkWidget *other = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    gtk_widget_set_margin_top(other, 6);
-    gtk_expander_set_child(GTK_EXPANDER(app->login_expander), other);
+    GtkWidget *local = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_widget_set_margin_top(local, 6);
+    gtk_expander_set_child(GTK_EXPANDER(app->login_expander), local);
 
-    GtkWidget *nextcloud = gtk_button_new_with_label("Accedi con Nextcloud nel browser");
-    g_signal_connect(nextcloud, "clicked", G_CALLBACK(on_nextcloud_clicked), app);
-    gtk_box_append(GTK_BOX(other), nextcloud);
+    gtk_box_append(GTK_BOX(local), label_row("Nome utente"));
+    app->login_username = gtk_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_username), "admin");
+    gtk_editable_set_text(GTK_EDITABLE(app->login_username),
+                          app->cfg.username ? app->cfg.username : "admin");
+    gtk_box_append(GTK_BOX(local), app->login_username);
 
-    gtk_box_append(GTK_BOX(other), label_row("Codice di accesso Nextcloud"));
+    gtk_box_append(GTK_BOX(local), label_row("PIN"));
+    app->login_password = gtk_entry_new();
+    gtk_entry_set_visibility(GTK_ENTRY(app->login_password), FALSE);
+    gtk_entry_set_input_purpose(GTK_ENTRY(app->login_password), GTK_INPUT_PURPOSE_PASSWORD);
+    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_password), "PIN a 6 cifre");
+    if (app->cfg.remember_credentials && app->cfg.password)
+        gtk_editable_set_text(GTK_EDITABLE(app->login_password), app->cfg.password);
+    g_signal_connect_swapped(app->login_password, "activate", G_CALLBACK(app_start_login), app);
+    gtk_box_append(GTK_BOX(local), app->login_password);
 
-    GtkWidget *note = gtk_label_new(
-        "Dopo l’accesso con Nextcloud nel browser, la pagina mostra un codice "
-        "temporaneo. Copialo, incollalo qui e premi «Accedi con codice».");
-    gtk_label_set_xalign(GTK_LABEL(note), 0.0);
-    gtk_label_set_wrap(GTK_LABEL(note), TRUE);
-    gtk_label_set_max_width_chars(GTK_LABEL(note), 52);
-    gtk_widget_add_css_class(note, "dim-label");
-    gtk_box_append(GTK_BOX(other), note);
+    app->login_remember = gtk_check_button_new_with_label(
+        "Ricorda accesso su questo computer");
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(app->login_remember),
+                                app->cfg.remember_credentials);
+    gtk_box_append(GTK_BOX(local), app->login_remember);
 
-    app->login_code_entry = gtk_entry_new();
-    gtk_entry_set_placeholder_text(GTK_ENTRY(app->login_code_entry), "ABCD-EFGH");
-    gtk_entry_set_max_length(GTK_ENTRY(app->login_code_entry), 16);
-    gtk_entry_set_input_purpose(GTK_ENTRY(app->login_code_entry),
-                                GTK_INPUT_PURPOSE_FREE_FORM);
-    gtk_widget_add_css_class(app->login_code_entry, "monospace");
-    g_signal_connect_swapped(app->login_code_entry, "activate",
-                             G_CALLBACK(app_start_login_with_code), app);
-    gtk_box_append(GTK_BOX(other), app->login_code_entry);
+    app->login_button = gtk_button_new_with_label("Accedi con PIN");
+    gtk_widget_set_hexpand(app->login_button, TRUE);
+    g_signal_connect(app->login_button, "clicked", G_CALLBACK(on_login_clicked), app);
+    gtk_box_append(GTK_BOX(local), app->login_button);
 
-    app->login_code_button = gtk_button_new_with_label("Accedi con codice");
-    g_signal_connect(app->login_code_button, "clicked", G_CALLBACK(on_code_clicked), app);
-    gtk_box_append(GTK_BOX(other), app->login_code_button);
-
-    gtk_box_append(GTK_BOX(other), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
+    gtk_box_append(GTK_BOX(center), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
 
     GtkWidget *open_web = gtk_button_new_with_label("Apri la versione web");
     g_signal_connect(open_web, "clicked", G_CALLBACK(on_open_web_clicked), app);
-    gtk_box_append(GTK_BOX(other), open_web);
+    gtk_box_append(GTK_BOX(center), open_web);
 
     return page;
 }

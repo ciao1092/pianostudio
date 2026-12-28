@@ -77,7 +77,7 @@ Requirements: `rpm-build`, `gcc`, `meson`, `ninja-build`, `gtk4-devel`,
 `json-glib-devel`, `libcurl-devel`, `libcanberra-devel`.
 
 ```sh
-sudo dnf install ./dist/pianostudio-client-1.0.3-1.fc45.x86_64.rpm
+sudo dnf install ./dist/pianostudio-client-1.0.4-1.fc45.x86_64.rpm
 ```
 
 The package installs `/usr/bin/pianostudio-client`, the desktop entry in
@@ -101,7 +101,7 @@ Requirements: `dpkg-deb` (from `dpkg`), `gcc`, `meson`, `ninja-build`,
 `libcurl4-gnutls-dev`) and `libcanberra-dev`.
 
 ```sh
-sudo apt install ./dist/pianostudio-client_1.0.3-1_amd64.deb
+sudo apt install ./dist/pianostudio-client_1.0.4-1_amd64.deb
 ```
 
 The package is architecture-specific (`amd64` on x86_64, `arm64` on
@@ -115,14 +115,8 @@ build dependencies are installed.
 
 ## Login & sessions
 
-- **Local login (default):** username (prefilled `admin`, as on the web
-  login page) + the 6-digit PIN, via `POST /login`. The server’s
-  `pianostudio-auth` session cookie is stored and reused; at startup it is
-  validated with `GET /auth-status`. Optional “Ricorda accesso” stores the
-  PIN as well so an expired cookie can be renewed automatically.
-- **Nextcloud (OIDC) login:** under the collapsed **Other options**
-  section on the login screen, click **Accedi con Nextcloud nel browser**.
-  The app opens
+- **Nextcloud one-time code (default):** on the login screen, click
+  **Accedi con Nextcloud nel browser**. The app opens
   `https://ccond.net/pianostudio/login/nextcloud?client=1` in the default
   browser; after the normal Nextcloud login the browser shows a short,
   one-time code (for example `ABCD-EFGH`, valid for 5 minutes). Copy it into
@@ -131,9 +125,15 @@ build dependencies are installed.
   `POST /auth/exchange` (chunked cookies are reassembled automatically) and
   validates it against `/auth-status` before entering. Each code can be used
   once; to get a new one, click **Accedi con Nextcloud nel browser** again.
-  The session is then persisted like a PIN-login session, and renewals (the
-  cookie is sliding) are saved back automatically. **Apri la versione web**
-  in that section simply opens the web app in the browser.
+  The session is then persisted, and renewals (the cookie is sliding) are
+  saved back automatically.
+- **Local PIN (fallback):** expand **Accesso locale (PIN)** on the login
+  screen. Enter the username (prefilled `admin`, as on the web login page)
+  and the 6-digit PIN, via `POST /login`. The server’s `pianostudio-auth`
+  session cookie is stored and reused; at startup it is validated with
+  `GET /auth-status`. Optional “Ricorda accesso” stores the PIN as well so an
+  expired cookie can be renewed automatically.
+- **Apri la versione web** simply opens the web app in the browser.
 
 Settings and session live in
 `$XDG_CONFIG_HOME/pianostudio-client/config.ini`
