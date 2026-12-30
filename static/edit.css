@@ -8,10 +8,12 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
-    overflow: visible;
+    /* Clip children to the rounded corners without breaking sticky headers
+       (overflow: clip, unlike hidden, does not create a scroll container). */
+    overflow: clip;
 }
 
-.table-panel table {
+html[data-ui-theme] .table-panel table {
     border: none;
     border-radius: 0;
     box-shadow: none;
