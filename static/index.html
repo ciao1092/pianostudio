@@ -769,6 +769,33 @@
                         return last ? last.anchors[last.anchors.length - 1].y : 0;
                     };
 
+                    const ensureAnchor = (time) => {
+                        const block = blocks.find(
+                            item => time >= item.startTime && time <= item.endTime
+                        );
+                        if (!block) return;
+                        const anchors = block.anchors;
+                        if (anchors.some(anchor => Math.abs(anchor.time - time) < 1e-6)) {
+                            return;
+                        }
+                        const insertAt = anchors.findIndex(anchor => anchor.time > time);
+                        if (insertAt === -1) {
+                            anchors.push({ time, y: anchors[anchors.length - 1]?.y ?? 0 });
+                            return;
+                        }
+                        const prev = anchors[insertAt - 1];
+                        const next = anchors[insertAt];
+                        let y;
+                        if (prev && next && next.time !== prev.time) {
+                            y = prev.y + (next.y - prev.y) * (time - prev.time) / (next.time - prev.time);
+                        } else if (prev) {
+                            y = prev.y;
+                        } else {
+                            y = next ? next.y : 0;
+                        }
+                        anchors.splice(insertAt, 0, { time, y });
+                    };
+
                     const shiftLaterAnchors = (blockIndex, anchorIndex, delta) => {
                         const block = blocks[blockIndex];
                         for (let i = anchorIndex; i < block.anchors.length; i++) {
@@ -823,24 +850,30 @@
 
                     const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
                     const minCardHeightPx = 1.35 * rootFontSize;
+                    const minExpandedCardHeightPx = 8 * rootFontSize;
                     const verticalGapPx = 4;
                     const roundPx = (value) => Math.round(value * 100) / 100;
 
                     const items = layoutSlots
                         .map(slot => {
-                            const durationHours = Math.max(
-                                1 / 60,
-                                (slot._endMinutes - slot._startMinutes) / 60
-                            );
+                            const durationMinutes = slot._endMinutes - slot._startMinutes;
+                            const durationHours = Math.max(1 / 60, durationMinutes / 60);
                             return {
                                 slot,
                                 start: slot._startMinutes,
                                 end: slot._endMinutes,
                                 rawHeightPx: durationHours * hourHeight,
-                                compact: durationHours < 1,
+                                compact: durationMinutes < 20,
                             };
                         })
                         .sort((a, b) => a.start - b.start || b.end - a.end);
+
+                    // Anchor every event start at its current Y before any expansion.
+                    // Expanding a later start then pushes subsequent events down
+                    // without stretching earlier event positions into an overlap.
+                    for (const slot of layoutSlots) {
+                        ensureAnchor(slot._startMinutes);
+                    }
 
                     let previousMaxBottomPx = -Infinity;
                     let maxBottomPx = 0;
@@ -881,8 +914,11 @@
                         for (const item of cluster) {
                             const anchorY = blockTimeToY(item.start);
                             const topPx = anchorY + verticalGapPx;
+                            const minimumHeightPx = item.compact
+                                ? minCardHeightPx
+                                : minExpandedCardHeightPx;
                             const heightPx = Math.max(
-                                minCardHeightPx,
+                                minimumHeightPx,
                                 item.rawHeightPx - verticalGapPx * 2
                             );
                             const bottomPx = topPx + heightPx;
