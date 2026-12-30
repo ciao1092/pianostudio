@@ -842,7 +842,6 @@
                         })
                         .sort((a, b) => a.start - b.start || b.end - a.end);
 
-                    const subTicks = [];
                     let previousMaxBottomPx = -Infinity;
                     let maxBottomPx = 0;
                     let index = 0;
@@ -876,15 +875,6 @@
                             const delta = previousMaxBottomPx - earliestAnchorY;
                             addExpansion(earliestStart, delta);
                             earliestAnchorY = blockTimeToY(earliestStart);
-                            const tickMinute = Math.round(earliestStart);
-                            if (tickMinute % 60 !== 0 && !subTicks.some(tick => tick.time === tickMinute)) {
-                                subTicks.push({
-                                    key: `subtick-${tickMinute}`,
-                                    time: tickMinute,
-                                    topPx: roundPx(earliestAnchorY + verticalGapPx),
-                                    label: this.formatTimeLabel(tickMinute),
-                                });
-                            }
                         }
 
                         let clusterMaxBottomPx = -Infinity;
@@ -907,6 +897,62 @@
                         previousMaxBottomPx = clusterMaxBottomPx;
                         index = next;
                     }
+
+                    // Give every rendered event start—and every standard hour tick—
+                    // its own readable label, expanding the axis when labels would collide.
+                    const labelMap = new Map();
+                    for (const row of rows) {
+                        if (row.type !== "hour") continue;
+                        const time = row.hour * 60;
+                        labelMap.set(time, {
+                            key: `hour-${time}`,
+                            time,
+                            offsetPx: 0,
+                            kind: "hour",
+                            label: this.formatHourLabel(row.hour),
+                        });
+                    }
+                    for (const slot of layoutSlots) {
+                        const start = slot._startMinutes;
+                        const roundedMinute = Math.round(start);
+                        if (roundedMinute % 60 === 0) continue;
+                        if (labelMap.has(roundedMinute)) continue;
+                        labelMap.set(roundedMinute, {
+                            key: `subtick-${roundedMinute}`,
+                            time: start,
+                            offsetPx: verticalGapPx,
+                            kind: "event",
+                            label: this.formatTimeLabel(roundedMinute),
+                        });
+                    }
+                    const labels = [...labelMap.values()].sort((a, b) => a.time - b.time);
+                    const minLabelGapPx = 0.7 * rootFontSize + 3;
+                    let previousLabelTopPx = -Infinity;
+                    for (const label of labels) {
+                        let topPx = blockTimeToY(label.time) + label.offsetPx;
+                        if (Number.isFinite(previousLabelTopPx) &&
+                            topPx < previousLabelTopPx + minLabelGapPx) {
+                            const delta = previousLabelTopPx + minLabelGapPx - topPx;
+                            addExpansion(label.time, delta);
+                            topPx = blockTimeToY(label.time) + label.offsetPx;
+                        }
+                        label.topPx = roundPx(topPx);
+                        previousLabelTopPx = topPx;
+                    }
+
+                    maxBottomPx = 0;
+                    for (const item of items) {
+                        const topPx = blockTimeToY(item.start) + verticalGapPx;
+                        item.slot.topPx = roundPx(topPx);
+                        maxBottomPx = Math.max(maxBottomPx, topPx + item.slot.heightPx);
+                    }
+                    this.timelineSubTicks = labels
+                        .filter(label => label.kind === "event")
+                        .map(label => ({
+                            key: label.key,
+                            label: label.label,
+                            topPx: label.topPx,
+                        }));
 
                     let previousBottomPx = 0;
                     for (let r = 0; r < rows.length; r++) {
@@ -938,7 +984,6 @@
                     }
 
                     this.timelineRows = rows;
-                    this.timelineSubTicks = subTicks;
                     this.timelineBlocks = blocks;
                     this.timelineHeightPx = roundPx(Math.max(previousBottomPx, 0));
                     this.timelineMinHeightPx = layoutSlots.length
