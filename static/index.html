@@ -405,6 +405,8 @@
                     this.installTimelineResizeWatcher();
                     this.syncFullscreen();
                     await this.loadSchedule();
+                    this.applyDefaultShowPast();
+                    this.filterSlots();
                     this.update();
 
                     var user_response = await fetch("user");
@@ -547,6 +549,18 @@
                     const selectedDateObj = new Date(this.selectedDate);
                     const today = new Date();
                     return selectedDateObj.toLocaleDateString('it-IT') === today.toLocaleDateString('it-IT');
+                },
+
+                applyDefaultShowPast() {
+                    // If every slot scheduled for today has already ended,
+                    // show them by default instead of an empty day.
+                    const now = new Date();
+                    const todaysSlots = this.schedule.filter((slot) =>
+                        !slot.deleted && this.sameLocalDay(new Date(slot.startDateTime), now));
+                    if (todaysSlots.length > 0 &&
+                        todaysSlots.every((slot) => new Date(slot.endDateTime) <= now)) {
+                        this.showPastSlots = true;
+                    }
                 },
 
                 filterSlots() {
