@@ -17,8 +17,23 @@
     --chart-12: #0891b2;
 }
 
+:root[data-theme-mode="dark"] {
+    --chart-1: #60a5fa;
+    --chart-2: #2dd4bf;
+    --chart-3: #fb923c;
+    --chart-4: #a78bfa;
+    --chart-5: #f87171;
+    --chart-6: #38bdf8;
+    --chart-7: #4ade80;
+    --chart-8: #f472b6;
+    --chart-9: #94a3b8;
+    --chart-10: #fbbf24;
+    --chart-11: #818cf8;
+    --chart-12: #22d3ee;
+}
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme-mode="light"]):not([data-theme-mode="dark"]) {
         --chart-1: #60a5fa;
         --chart-2: #2dd4bf;
         --chart-3: #fb923c;
@@ -374,9 +389,19 @@
     transition: background-color var(--transition);
 }
 
-.legend-item:hover,
+.legend-item:hover {
+    background-color: var(--surface-hover);
+}
+
 .legend-item.active {
-    background-color: var(--accent-soft);
+    background-color: var(--active-bg);
+    color: var(--active-text);
+    box-shadow: inset 0 0 0 1px var(--active-border);
+}
+
+.legend-item.active .legend-value,
+.legend-item.active .legend-pct {
+    color: inherit;
 }
 
 .legend-dot {
@@ -447,12 +472,11 @@
     justify-content: center;
     background-color: var(--track);
     border-radius: 6px;
-    padding: 0 5px;
+    padding: 0;
 }
 
 .bar-fill {
     width: 100%;
-    max-width: 42px;
     border-radius: 5px 5px 2px 2px;
     transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity var(--transition);
     min-height: 0;
@@ -505,7 +529,6 @@
 }
 
 .hour-bars .bar-track {
-    padding: 0 1px;
     border-radius: 4px;
 }
 
@@ -546,7 +569,6 @@
 }
 
 .daily-bars .bar-track {
-    padding: 0 1px;
     border-radius: 4px;
 }
 

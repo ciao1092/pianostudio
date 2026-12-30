@@ -265,14 +265,14 @@
 }
 
 .page-toolbar .toggle-ended[aria-pressed="true"] {
-    background-color: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
+    background-color: var(--active-bg);
+    border-color: var(--active-border);
+    color: var(--active-text);
 }
 
 .page-toolbar .toggle-ended[aria-pressed="true"]:hover {
-    background-color: var(--accent-soft);
-    border-color: var(--accent);
+    background-color: var(--active-bg);
+    border-color: var(--active-border);
 }
 
 /* ---------- User dropdown ---------- */
@@ -724,9 +724,14 @@
 }
 
 .appearance-choice:has(input:checked) {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
+    background: var(--active-bg);
+    border-color: var(--active-border);
+    color: var(--active-text);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--active-border) 22%, transparent);
+}
+
+.appearance-choice:has(input:checked) strong {
+    color: var(--active-text);
 }
 
 .appearance-choice input {

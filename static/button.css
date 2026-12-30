@@ -25,20 +25,20 @@ input[type="button"] {
         transform var(--transition);
 }
 
-button:hover,
-input[type="button"]:hover {
+button:not(:disabled):hover,
+input[type="button"]:not(:disabled):hover {
     background-color: var(--surface-hover);
     border-color: var(--border-strong);
 }
 
-button:active,
-input[type="button"]:active {
+button:not(:disabled):active,
+input[type="button"]:not(:disabled):active {
     transform: translateY(1px);
 }
 
 button:disabled,
 input[type="button"]:disabled {
-    opacity: 0.55;
+    opacity: var(--disabled-opacity);
     cursor: not-allowed;
     transform: none;
 }
@@ -50,7 +50,7 @@ input[type="button"]:disabled {
     box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
 }
 
-.button-primary:hover {
+.button-primary:not(:disabled):hover {
     background-color: var(--accent-hover);
     border-color: var(--accent-hover);
 }

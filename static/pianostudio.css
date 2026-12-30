@@ -56,11 +56,11 @@ tr td:last-child {
 }
 
 .slot.past {
-    color: var(--text-muted);
+    color: var(--text-dimmed);
 }
 
 .slot.past td {
-    color: var(--text-muted);
+    color: var(--text-dimmed);
 }
 
 .slot.current td {

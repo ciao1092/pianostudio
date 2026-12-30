@@ -240,9 +240,9 @@
 }
 
 .timeline-board .slot-box .slot-edit-btn:hover {
-    border-color: var(--accent-border);
-    background: var(--accent-soft);
-    color: var(--accent);
+    border-color: var(--active-border);
+    background: var(--active-bg);
+    color: var(--active-text);
 }
 
 .timeline-board .slot-box .slot-delete-btn:hover {
@@ -459,9 +459,13 @@ html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn:hover
 }
 
 .slot-box.next2 {
-    background: var(--surface-2);
-    border-color: var(--border);
+    background: var(--surface-dim);
+    border-color: var(--border-dim);
     color: var(--text-muted);
+}
+
+.slot-box.next2 .slot-subject {
+    color: var(--text-secondary);
 }
 
 .slot-box.pausa:not(.current),
@@ -472,20 +476,17 @@ html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn:hover
 }
 
 .slot-box.pausa:not(.current) .slot-subject,
-.slot-box.past:not(.current) .slot-subject {
-    color: var(--text-muted);
-}
-
+.slot-box.past:not(.current) .slot-subject,
 .slot-box.pausa:not(.current) .slot-topic,
 .slot-box.past:not(.current) .slot-topic {
-    color: var(--text-muted);
+    color: var(--text-dimmed);
 }
 
 .slot-box.pausa:not(.current) .slot-time strong,
 .slot-box.past:not(.current) .slot-time strong,
 .slot-box.pausa:not(.current) .time-remaining strong,
 .slot-box.past:not(.current) .time-remaining strong {
-    color: var(--text-secondary);
+    color: var(--text-muted);
 }
 
 .slot-box.pausa.current {

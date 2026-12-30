@@ -8,6 +8,8 @@ body.fs-body {
 }
 
 .fs-root {
+    --disabled-opacity: 0.4;
+
     position: fixed;
     inset: 0;
     z-index: 10000;
@@ -130,7 +132,7 @@ body.fs-body {
 }
 
 .fs-card.fs-pausa-dim {
-    opacity: 0.55;
+    opacity: var(--disabled-opacity);
 }
 
 .fs-label {
@@ -390,8 +392,8 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-them
 
 html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-after {
     padding: 0.875em 1.5em;
-    background-color: var(--surface-2);
-    border-color: var(--border);
+    background-color: var(--surface-dim);
+    border-color: var(--border-dim);
 }
 
 html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa {
@@ -608,7 +610,7 @@ html[data-ui-theme="material3"] .fs-card.fs-next {
 
 html[data-ui-theme="material3"] .fs-card.fs-after {
     border: 0;
-    background-color: var(--md-sys-color-surface-container-low);
+    background-color: var(--surface-dim);
     box-shadow: none;
 }
 

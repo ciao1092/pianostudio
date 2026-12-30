@@ -79,8 +79,9 @@
 }
 
 .pdf-option:has(input:checked) {
-    background: var(--accent-soft);
-    border-color: var(--accent);
+    background: var(--active-bg);
+    border-color: var(--active-border);
+    color: var(--active-text);
 }
 
 .pdf-option input[type="radio"] {

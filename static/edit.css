@@ -81,7 +81,7 @@ html[data-ui-theme] .table-panel table {
 }
 
 .button-primary:disabled {
-    opacity: 0.6;
+    opacity: var(--disabled-opacity);
     cursor: wait;
 }
 
@@ -97,17 +97,17 @@ html[data-ui-theme] .table-panel table {
     background-color: var(--surface);
 }
 
-.btn-danger:hover {
+.btn-danger:not(:disabled):hover {
     background-color: var(--danger-soft);
     border-color: var(--danger);
 }
 
 .table-panel tbody tr.stats-excluded td:not(:last-child) {
-    color: var(--text-muted);
+    color: var(--text-dimmed);
 }
 
 .table-panel tbody tr.stats-excluded .subject-cell-inline .subject-name {
-    color: var(--text-muted);
+    color: var(--text-dimmed);
 }
 
 .search-input {
