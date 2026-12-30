@@ -516,6 +516,7 @@ tbody tr.row-highlight td {
 
 .modal-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 1.25rem;
@@ -524,6 +525,11 @@ tbody tr.row-highlight td {
 .modal-actions button {
     height: var(--control-height);
     padding: 0 1.05rem;
+}
+
+.modal-actions .modal-stats-toggle {
+    margin-right: auto;
+    padding: 0 0.85rem;
 }
 
 @media (max-width: 700px) {
@@ -621,6 +627,11 @@ tbody tr.row-highlight td {
 
     .modal-actions button {
         flex: 1;
+    }
+
+    .modal-actions .modal-stats-toggle {
+        flex: 1 1 100%;
+        margin-right: 0;
     }
 
     .time-cell {

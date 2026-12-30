@@ -187,12 +187,6 @@
                                 <td data-label="Azioni">
                                     <div class="table-actions">
                                         <button type="button" class="btn-sm" @click="openEditModal(slot)">Modifica</button>
-                                        <button type="button" class="btn-sm btn-stats-toggle"
-                                            :class="{ 'is-excluded': isStatsExcluded(slot.id) }"
-                                            :aria-pressed="isStatsExcluded(slot.id).toString()"
-                                            :title="isStatsExcluded(slot.id) ? 'Includi questo slot nelle statistiche' : 'Escludi questo slot dalle statistiche'"
-                                            @click="toggleStatsExclusion(slot)"
-                                            x-text="isStatsExcluded(slot.id) ? 'Includi' : 'Escludi'"></button>
                                         <button type="button" class="btn-sm btn-danger" @click="deleteSlot(slot)">Elimina</button>
                                     </div>
                                 </td>
@@ -388,6 +382,13 @@
                 </div>
 
                 <div class="modal-actions">
+                    <button type="button" class="btn-stats-toggle modal-stats-toggle"
+                        x-show="editingId !== null"
+                        :class="{ 'is-excluded': editingId !== null && isStatsExcluded(editingId) }"
+                        :aria-pressed="editingId !== null ? isStatsExcluded(editingId).toString() : 'false'"
+                        :title="editingId !== null && isStatsExcluded(editingId) ? 'Includi questo slot nelle statistiche' : 'Escludi questo slot dalle statistiche'"
+                        @click="toggleEditingStatsExclusion()"
+                        x-text="editingId !== null && isStatsExcluded(editingId) ? 'Includi' : 'Escludi'"></button>
                     <button type="button" @click="closeModal()" :disabled="saving">Annulla</button>
                     <button type="submit" class="button-primary" :disabled="saving">
                         <span x-show="!saving" x-text="editingId === null ? 'Aggiungi riga' : 'Salva modifiche'"></span><span x-show="saving">Salvataggio…</span>
@@ -487,6 +488,10 @@
                 if (next.has(id)) next.delete(id);
                 else next.add(id);
                 this.saveExcludedStatsIds([...next]);
+            },
+            toggleEditingStatsExclusion() {
+                if (this.editingId === null) return;
+                this.toggleStatsExclusion({ id: this.editingId });
             },
             removeStatsExclusion(id) {
                 const numericId = Number(id);
