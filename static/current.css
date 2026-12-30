@@ -127,12 +127,40 @@
 
 .timeline-guide.is-gap.is-toggle {
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     pointer-events: auto;
 }
 
 .timeline-guide.is-gap.is-toggle:hover {
     background: var(--surface-hover);
+}
+
+.timeline-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.timeline-guide.is-gap.is-toggle:hover .timeline-toggle-label {
+    color: var(--accent);
+}
+
+.timeline-toggle-chevron {
+    width: 0.8rem;
+    height: 0.8rem;
+    transition: transform var(--transition);
+}
+
+.timeline-guide.is-toggle.is-expanded .timeline-toggle-chevron {
+    transform: rotate(180deg);
 }
 
 .timeline-board .slot-box {

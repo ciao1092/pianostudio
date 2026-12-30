@@ -157,9 +157,18 @@
             <div class="timeline-board">
                 <template x-for="row in timelineRows" :key="`guide-${row.key}`">
                     <div class="timeline-guide"
-                        :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast }"
+                        :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast, 'is-expanded': row.toggleExpanded }"
                         :style="`top: ${row.top}; height: ${row.height};`"
-                        @click="row.togglePast && togglePastSection()"></div>
+                        @click="row.togglePast && togglePastSection()">
+                        <span class="timeline-toggle-label" x-show="row.togglePast">
+                            <span x-text="row.toggleLabel"></span>
+                            <svg class="icon timeline-toggle-chevron" width="12" height="12" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </span>
+                    </div>
                 </template>
 
                 <template x-for="slot in timelineSlots" :key="slot.id">
@@ -548,8 +557,16 @@
                         : new Date();
                     const dayStartMs = day.getTime();
                     const expanded = Array(24).fill(false);
-                    const hasPastSection = this.isToday() &&
-                        this.displayedSlots.some(slot => this.isPastSlot(slot));
+                    const pastCount = this.isToday()
+                        ? this.displayedSlots.filter(slot => this.isPastSlot(slot)).length
+                        : 0;
+                    const hasPastSection = pastCount > 0;
+                    const pastToggleLabel = this.pastExpanded
+                        ? "Nascondi slot passati"
+                        : (pastCount === 1 ? "1 slot passato" : `${pastCount} slot passati`);
+                    const pastToggleAria = this.pastExpanded
+                        ? "Nascondi slot passati"
+                        : (pastCount === 1 ? "Mostra 1 slot passato" : `Mostra ${pastCount} slot passati`);
                     const layoutSlots = hasPastSection && !this.pastExpanded
                         ? this.displayedSlots.filter(slot => !this.isPastSlot(slot))
                         : this.displayedSlots;
@@ -592,8 +609,10 @@
                             type: "gap",
                             label: "...",
                             togglePast: true,
-                            title: this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati",
-                            ariaLabel: this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati",
+                            toggleExpanded: this.pastExpanded,
+                            toggleLabel: pastToggleLabel,
+                            title: pastToggleAria,
+                            ariaLabel: pastToggleAria,
                             startHour: 0,
                             endHour: 0,
                             top: `calc(var(--hour-height) * 0 + var(--gap-height) * 0)`,
@@ -639,8 +658,10 @@
                         const first = rows[0];
                         if (first && first.type === "gap" && first.startHour === 0) {
                             first.togglePast = true;
-                            first.title = this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati";
-                            first.ariaLabel = first.title;
+                            first.toggleExpanded = this.pastExpanded;
+                            first.toggleLabel = pastToggleLabel;
+                            first.title = pastToggleAria;
+                            first.ariaLabel = pastToggleAria;
                         }
                     }
 
