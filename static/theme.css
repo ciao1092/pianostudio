@@ -1245,7 +1245,7 @@ html[data-ui-theme="bootstrap2"] .slot-box.current {
 
 html[data-ui-theme="bootstrap2"] .timeline-guide.is-gap,
 html[data-ui-theme="bootstrap2"] .timeline-guide.is-gap.is-toggle {
-    background: var(--surface-dim);
+    background: transparent;
 }
 
 html[data-ui-theme="bootstrap2"] .range-field label {

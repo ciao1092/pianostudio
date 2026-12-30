@@ -122,7 +122,7 @@
 .timeline-guide.is-gap {
     border-top: 1px dashed var(--border-strong);
     border-bottom: 1px dashed var(--border-strong);
-    background: var(--surface-dim);
+    background: transparent;
 }
 
 .timeline-guide.is-gap.is-toggle {
