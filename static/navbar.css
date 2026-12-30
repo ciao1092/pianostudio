@@ -214,15 +214,6 @@
     height: 1em;
 }
 
-.date-navigation .date-accent {
-    flex-shrink: 0;
-    width: 3px;
-    height: 1.4rem;
-    margin-right: 0.15rem;
-    border-radius: 999px;
-    background: var(--accent);
-}
-
 .page-toolbar .date-nav-btn {
     width: 2rem;
     height: 2rem;

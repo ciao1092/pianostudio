@@ -19,7 +19,6 @@
 <body>
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
-        <div class="page-top">
         <header class="page-header">
             <div class="page-header-center">
                 <h1>Piano di studio</h1>
@@ -87,9 +86,9 @@
             </div>
         </header>
 
+        <div class="day-panel">
         <div class="page-toolbar" x-show="user" x-cloak>
             <div class="date-navigation">
-                <span class="date-accent" aria-hidden="true"></span>
                 <button type="button" class="date-nav-btn" @click="shiftDay(-1)"
                     title="Giorno precedente" aria-label="Giorno precedente">
                     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -129,7 +128,6 @@
                 <a href="edit" class="toolbar-link"><button type="button" class="button-primary">Modifica</button></a>
             </div>
         </div>
-        </div>
 
         <template x-if="displayedSlots.length === 0">
             <div class="empty-day">
@@ -137,7 +135,8 @@
             </div>
         </template>
 
-        <div class="day-timeline" x-show="displayedSlots.length > 0"
+        <template x-if="displayedSlots.length > 0">
+        <div class="day-timeline"
             :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount};`">
             <div class="timeline-hours" aria-hidden="true">
                 <template x-for="row in timelineRows" :key="row.key">
@@ -189,6 +188,8 @@
                     </div>
                 </template>
             </div>
+        </div>
+        </template>
         </div>
     </div>
 
@@ -631,8 +632,9 @@
                             item.slot.columns = columns;
                             item.slot.compact = durationHours < 1;
                             item.slot.layoutTop =
-                                `calc(var(--hour-height) * ${map.expandedBefore + startFraction} + var(--gap-height) * ${map.gapBefore})`;
-                            item.slot.layoutHeight = `calc(var(--hour-height) * ${durationHours})`;
+                                `calc(var(--hour-height) * ${map.expandedBefore + startFraction} + var(--gap-height) * ${map.gapBefore} + var(--slot-v-half-gap))`;
+                            item.slot.layoutHeight =
+                                `max(1.35rem, calc(var(--hour-height) * ${durationHours} - var(--slot-v-gap)))`;
                         }
                         index = next;
                     }
