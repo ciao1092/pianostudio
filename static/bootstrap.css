@@ -179,7 +179,7 @@ html[data-ui-theme="bootstrap"] h3 {
 
 html[data-ui-theme="bootstrap"] button,
 html[data-ui-theme="bootstrap"] input[type="button"] {
-    padding: 0.375rem 0.75rem;
+    padding: 0.3125rem 0.6875rem;
     border: 1px solid var(--border-strong);
     border-radius: 0.375rem;
     background-color: var(--surface);
@@ -193,6 +193,130 @@ html[data-ui-theme="bootstrap"] button:hover,
 html[data-ui-theme="bootstrap"] input[type="button"]:hover {
     background-color: var(--surface-hover);
     border-color: var(--border-strong);
+}
+
+html[data-ui-theme="bootstrap"] .user-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+}
+
+html[data-ui-theme="bootstrap"] .user-menu-item:hover {
+    background: var(--surface-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+html[data-ui-theme="bootstrap"] .appearance-modal-close {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+html[data-ui-theme="bootstrap"] .appearance-modal-close:hover {
+    background: var(--surface-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+html[data-ui-theme="bootstrap"] .stats-hint-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: #94a3b8;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+html[data-ui-theme="bootstrap"] .stats-hint-close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: transparent;
+    color: #f8fafc;
+}
+
+html[data-ui-theme="bootstrap"] .stats-hint-dismiss {
+    padding: 0.28rem 0.62rem;
+    border: 1px solid rgba(96, 165, 250, 0.42);
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.14);
+    box-shadow: none;
+    color: #93c5fd;
+    font-size: 0.74rem;
+}
+
+html[data-ui-theme="bootstrap"] .stats-hint-dismiss:hover {
+    background: rgba(96, 165, 250, 0.24);
+    border-color: rgba(96, 165, 250, 0.7);
+    color: #dbeafe;
+}
+
+html[data-ui-theme="bootstrap"] .btn-sm {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+html[data-ui-theme="bootstrap"] .icon-button {
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .icon-button:hover {
+    background: var(--surface-hover);
+    border-color: transparent;
+}
+
+html[data-ui-theme="bootstrap"] .date-nav-btn {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .date-nav-btn:hover {
+    background: var(--surface-hover);
+    border-color: transparent;
+}
+
+html[data-ui-theme="bootstrap"] .chip {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
 }
 
 html[data-ui-theme="bootstrap"] button:focus-visible,
@@ -401,9 +525,11 @@ html[data-ui-theme="bootstrap"] .appearance-choice {
 }
 
 html[data-ui-theme="bootstrap"] .back-button {
+    padding: 0.375rem 0.65rem;
     border-color: transparent;
     color: var(--accent);
     background: transparent;
+    box-shadow: none;
 }
 
 html[data-ui-theme="bootstrap"] .back-button:hover {
