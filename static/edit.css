@@ -1,10 +1,5 @@
 /* Styles specific to edit.html: toolbar, table cells, modal and form fields. */
 
-.container-edit {
-    max-width: 1120px;
-    margin: 0 auto;
-}
-
 .toolbar {
     display: flex;
     flex-wrap: wrap;

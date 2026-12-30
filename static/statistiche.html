@@ -25,11 +25,24 @@
                 </span>
             </span>
 
-            <form method="post" action="logout">
-                <button type="submit">
-                    Logout<span id="logout-oidc"> from Nextcloud</span>
-                </button>
-            </form>
+            <div class="navbar-actions">
+                <a href="./" class="button">
+                    <button type="button">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        Torna alla pagina iniziale
+                    </button>
+                </a>
+                <form method="post" action="logout" class="navbar-logout">
+                    <button type="submit">
+                        Logout<span id="logout-oidc"> from Nextcloud</span>
+                    </button>
+                </form>
+            </div>
         </nav>
 
         <h1>Statistiche</h1>
@@ -41,19 +54,32 @@
             <span class="current-time" id="current-time"></span>
         </div>
 
-        <div class="info-bar">
-            <a href="./">
-                <button type="button">
-                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <line x1="19" y1="12" x2="5" y2="12"></line>
-                        <polyline points="12 19 5 12 12 5"></polyline>
-                    </svg>
-                    Torna alla pagina iniziale
-                </button>
-            </a>
-        </div>
+        <section class="range-filter" aria-label="Filtro periodo statistiche">
+            <div class="range-field">
+                <label for="range-preset">Periodo</label>
+                <select id="range-preset">
+                    <option value="week">Ultima settimana</option>
+                    <option value="month" selected>Ultimo mese</option>
+                    <option value="year">Ultimo anno</option>
+                    <option value="all">Tutto</option>
+                    <option value="custom">Personalizzato</option>
+                </select>
+            </div>
+
+            <div class="range-custom" id="range-custom" hidden>
+                <div class="range-field">
+                    <label for="range-from">Data di inizio</label>
+                    <input type="date" id="range-from" />
+                </div>
+                <div class="range-field">
+                    <label for="range-to">Data di fine</label>
+                    <input type="date" id="range-to" />
+                </div>
+                <button type="button" id="range-apply" class="range-apply">Applica</button>
+            </div>
+
+            <span class="range-summary" id="range-summary" aria-live="polite"></span>
+        </section>
 
         <div id="loading" class="state-card" role="status">Caricamento statistiche…</div>
 
@@ -63,8 +89,8 @@
         </div>
 
         <div id="empty" class="state-card empty" hidden>
-            <h2>Ancora nessuno studio registrato</h2>
-            <p>Quando aggiungi degli slot al tuo piano di studio (esclusi quelli chiamati «Pausa»), qui vedrai le tue statistiche.</p>
+            <h2 id="empty-title">Ancora nessuno studio registrato</h2>
+            <p id="empty-text">Quando aggiungi degli slot al tuo piano di studio (esclusi quelli chiamati «Pausa»), qui vedrai le tue statistiche.</p>
             <a href="edit"><button type="button">Vai alla modifica del piano</button></a>
         </div>
 
@@ -107,8 +133,8 @@
                 <article class="card card-wide">
                     <div class="card-head">
                         <div>
-                            <h2>Attività ultimi 30 giorni</h2>
-                            <p class="card-sub">Minuti di studio giorno per giorno</p>
+                            <h2 id="daily-title">Attività ultimo mese</h2>
+                            <p class="card-sub" id="daily-subtitle">Minuti di studio giorno per giorno</p>
                         </div>
                         <div class="card-meta" id="daily-meta"></div>
                     </div>

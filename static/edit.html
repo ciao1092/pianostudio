@@ -30,34 +30,8 @@
                     </span>
                 </span>
 
-                <form method="post" action="logout">
-                    <button type="submit">
-                        Logout<span x-show="!user.local"> from Nextcloud</span>
-                    </button>
-                </form>
-            </nav>
-        </div>
-
-        <div class="container-edit">
-            <h1>Modifica Piano di studio</h1>
-
-            <p class="page-subtitle">
-                Aggiungi una riga con il modulo guidato, oppure usa «Modifica» su uno slot esistente.
-            </p>
-
-            <div class="info-bar">
-                <span x-text="currentDate"></span>
-                —
-                <span class="current-time" x-text="currentTime"></span>
-            </div>
-
-            <template x-if="loadError">
-                <div class="load-error" role="alert" x-text="loadError"></div>
-            </template>
-
-            <div class="toolbar">
-                <div class="toolbar-group">
-                    <a href="./">
+                <div class="navbar-actions">
+                    <a href="./" class="button">
                         <button type="button">
                             <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -76,15 +50,37 @@
                         </svg>
                         Nuova riga
                     </button>
+                    <form method="post" action="logout" class="navbar-logout">
+                        <button type="submit">
+                            Logout<span x-show="!user.local"> from Nextcloud</span>
+                        </button>
+                    </form>
                 </div>
-                <div class="toolbar-group">
-                    <label class="check-label">
-                        <input type="checkbox" x-model="showPast" />
-                        Mostra terminati
-                    </label>
-                    <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
-                        x-model="searchQuery" aria-label="Cerca materia o argomento" />
-                </div>
+            </nav>
+
+            <h1>Modifica Piano di studio</h1>
+
+            <p class="page-subtitle">
+                Aggiungi una riga con il modulo guidato, oppure usa «Modifica» su uno slot esistente.
+            </p>
+
+            <div class="info-bar">
+                <span x-text="currentDate"></span>
+                —
+                <span class="current-time" x-text="currentTime"></span>
+            </div>
+
+            <template x-if="loadError">
+                <div class="load-error" role="alert" x-text="loadError"></div>
+            </template>
+
+            <div class="toolbar">
+                <label class="check-label">
+                    <input type="checkbox" x-model="showPast" />
+                    Mostra terminati
+                </label>
+                <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
+                    x-model="searchQuery" aria-label="Cerca materia o argomento" />
             </div>
 
             <div class="list-status">

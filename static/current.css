@@ -3,11 +3,6 @@
 @import url("navbar.css");
 @import url('x-cloak.css');
 
-.container {
-    max-width: 900px;
-    margin: 0 auto;
-}
-
 .actions-bar {
     display: flex;
     justify-content: center;

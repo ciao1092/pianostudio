@@ -366,13 +366,42 @@ internal class Program
             return Results.Ok(slots);
         }).RequireAuthorization();
 
-        app.MapGet("/stats", async (ClaimsPrincipal user, AppDbContext db) =>
+        app.MapGet("/stats", async (ClaimsPrincipal user, AppDbContext db, string? from, string? to) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
             {
                 return Results.Unauthorized();
             }
+
+            DateOnly? fromDate = null;
+            DateOnly? toDate = null;
+
+            if (!string.IsNullOrWhiteSpace(from))
+            {
+                if (!DateOnly.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedFrom))
+                {
+                    return Results.BadRequest();
+                }
+                fromDate = parsedFrom;
+            }
+
+            if (!string.IsNullOrWhiteSpace(to))
+            {
+                if (!DateOnly.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedTo))
+                {
+                    return Results.BadRequest();
+                }
+                toDate = parsedTo;
+            }
+
+            if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+            {
+                return Results.BadRequest();
+            }
+
+            DateTime? rangeStart = fromDate?.ToDateTime(TimeOnly.MinValue);
+            DateTime? rangeEndExclusive = toDate?.ToDateTime(TimeOnly.MinValue).AddDays(1);
 
             var slots = await db.Slots
                 .AsNoTracking()
@@ -401,6 +430,18 @@ internal class Program
             {
                 var start = slot.StartDateTime;
                 var end = slot.EndDateTime;
+
+                // Clip the slot to the requested date range so every statistic
+                // (totals, charts and day buckets) reflects the same period.
+                if (rangeStart.HasValue && start < rangeStart.Value)
+                {
+                    start = rangeStart.Value;
+                }
+                if (rangeEndExclusive.HasValue && end > rangeEndExclusive.Value)
+                {
+                    end = rangeEndExclusive.Value;
+                }
+
                 var duration = (end - start).TotalSeconds;
                 if (duration <= 0)
                 {

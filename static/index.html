@@ -33,11 +33,17 @@
                 </span>
             </span>
 
-            <form method="post" action="logout">
-                <button type="submit">
-                    Logout<span x-show="!user.local"> from Nextcloud</span>
-                </button>
-            </form>
+            <div class="navbar-actions">
+                <a href="edit" class="button"><button type="button">Modifica</button></a>
+                <a href="statistiche" class="button"><button type="button">Statistiche</button></a>
+                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
+                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
+                <form method="post" action="logout" class="navbar-logout">
+                    <button type="submit">
+                        Logout<span x-show="!user.local"> from Nextcloud</span>
+                    </button>
+                </form>
+            </div>
         </nav>
 
         <h1>Piano di studio</h1>
@@ -46,20 +52,6 @@
             <span x-text="currentDate"></span>
             —
             <span class="current-time" x-text="currentTime"></span>
-        </div>
-
-        <!-- <div class="info-bar">
-            <a href="index.html">
-                <button>Mostra indice</button>
-            </a>
-        </div> -->
-
-        <div class="info-bar actions-bar">
-            <a href="edit" class="button"><button>Modifica</button></a>
-            <a href="statistiche" class="button"><button>Statistiche</button></a>
-            <button type="button" @click="openPdfDialog()">Condividi PDF</button>
-            <button type="button" @click="toggleFullscreen()">Schermo intero</button>
-            <!--button @click="logout()">Logout</button -->
         </div>
 
         <div class="date-picker">
