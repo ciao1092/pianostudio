@@ -10,10 +10,12 @@
     <link rel="stylesheet" href="day.css" />
     <link rel="stylesheet" href="pdf-share.css" />
     <link rel="stylesheet" href="fullscreen.css" />
+    <link rel="stylesheet" href="slot-editor.css" />
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
     <script defer src="pianostudio-pdf.js"></script>
     <script defer src="ui.js"></script>
+    <script defer src="slot-editor.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
@@ -204,7 +206,7 @@
                                 </template>
                             </div>
                         </div>
-                        <button type="button" class="slot-edit-btn" @click.stop="openSlotEditor(slot)"
+                        <button type="button" class="slot-edit-btn" @click.stop="openEditModal(slot)"
                             :title="`Modifica ${slot.materia || 'slot'}`"
                             :aria-label="`Modifica ${slot.materia || 'slot'}`">
                             <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -212,6 +214,19 @@
                                 aria-hidden="true">
                                 <path d="M12 20h9"></path>
                                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="slot-delete-btn" @click.stop="deleteSlot(slot)"
+                            :title="`Elimina ${slot.materia || 'slot'}`"
+                            :aria-label="`Elimina ${slot.materia || 'slot'}`">
+                            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M3 6h18"></path>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                <line x1="14" y1="11" x2="14" y2="17"></line>
                             </svg>
                         </button>
                     </div>
@@ -361,11 +376,13 @@
     </div>
 
     <div class="pdf-toast" x-show="pdfNotice" x-cloak role="status" x-text="pdfNotice"></div>
+    <div id="slot-editor-root"></div>
     </div>
 
     <script>
         function studySchedule() {
             return {
+                ...window.PianoStudioSlotEditor.create(),
                 schedule: [],
                 displayedSlots: [],
                 currentDate: "",
@@ -399,6 +416,7 @@
                 canSharePdfSupported: false,
 
                 async init() {
+                    this.excludedStatsIds = this.readExcludedStatsIds();
                     this.setDefaultDate();
                     this.canSharePdfSupported = this.detectPdfShareSupport();
                     this.installFullscreenWatchers();
@@ -577,6 +595,13 @@
                         })
                         .map(slot => ({ ...slot }));
                     this.rebuildTimeline();
+                },
+
+                editorSlotsMutated() {
+                    this.schedule.sort(
+                        (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
+                    );
+                    this.filterSlots();
                 },
 
                 timelineKey() {
@@ -1147,11 +1172,6 @@
                         new Date(slot.endDateTime) > this.now);
                     if (next) return next.id;
                     return this.displayedSlots[this.displayedSlots.length - 1].id;
-                },
-
-                openSlotEditor(slot) {
-                    if (!slot || slot.id === null || slot.id === undefined) return;
-                    window.location.href = `edit?slot=${encodeURIComponent(slot.id)}`;
                 },
 
                 scrollToCurrentSlot() {

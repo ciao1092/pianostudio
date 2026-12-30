@@ -208,7 +208,8 @@
     z-index: 3;
 }
 
-.timeline-board .slot-box .slot-edit-btn {
+.timeline-board .slot-box .slot-edit-btn,
+.timeline-board .slot-box .slot-delete-btn {
     position: absolute;
     top: 0.35rem;
     right: 0.35rem;
@@ -234,29 +235,61 @@
         color var(--transition);
 }
 
+.timeline-board .slot-box .slot-edit-btn {
+    right: 2.4rem;
+}
+
 .timeline-board .slot-box .slot-edit-btn:hover {
     border-color: var(--accent-border);
     background: var(--accent-soft);
     color: var(--accent);
 }
 
-.timeline-board .slot-box .slot-edit-btn .icon {
+.timeline-board .slot-box .slot-delete-btn:hover {
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.timeline-board .slot-box .slot-edit-btn .icon,
+.timeline-board .slot-box .slot-delete-btn .icon {
     width: 0.85rem;
     height: 0.85rem;
 }
 
 .timeline-board .slot-box:hover .slot-edit-btn,
+.timeline-board .slot-box:hover .slot-delete-btn,
 .timeline-board .slot-box:focus-within .slot-edit-btn,
-.timeline-board .slot-box .slot-edit-btn:focus-visible {
+.timeline-board .slot-box:focus-within .slot-delete-btn,
+.timeline-board .slot-box .slot-edit-btn:focus-visible,
+.timeline-board .slot-box .slot-delete-btn:focus-visible {
     opacity: 1;
     pointer-events: auto;
 }
 
 @media (hover: none) {
-    .timeline-board .slot-box .slot-edit-btn {
+    .timeline-board .slot-box .slot-edit-btn,
+    .timeline-board .slot-box .slot-delete-btn {
         opacity: 1;
         pointer-events: auto;
     }
+}
+
+html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    box-shadow: none;
+}
+
+html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn:hover {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-error);
 }
 
 .timeline-board .slot-box.current:hover {
