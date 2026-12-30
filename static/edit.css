@@ -78,6 +78,7 @@
 }
 
 .btn-sm {
+    height: auto;
     padding: 0.38rem 0.7rem;
     font-size: 0.82rem;
 }
@@ -418,6 +419,7 @@ tbody tr.row-highlight td {
 }
 
 .chip {
+    height: auto;
     border-radius: 999px;
     padding: 0.3rem 0.75rem;
     font-size: 0.82rem;
@@ -453,7 +455,8 @@ tbody tr.row-highlight td {
 }
 
 .modal-actions button {
-    padding: 0.6rem 1.05rem;
+    height: var(--control-height);
+    padding: 0 1.05rem;
 }
 
 @media (max-width: 700px) {

@@ -124,7 +124,8 @@
 }
 
 .pdf-actions button {
-    padding: 0.55rem 0.95rem;
+    height: var(--control-height);
+    padding: 0 0.95rem;
 }
 
 .pdf-actions .pdf-primary {
