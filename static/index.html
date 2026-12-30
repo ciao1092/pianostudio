@@ -295,7 +295,7 @@
 
         <footer class="fs-footer">
             <div class="fs-status" x-text="fsStatusText()"></div>
-            <div class="fs-hint"><kbd>F11</kbd> esci · <kbd>R</kbd> aggiorna</div>
+            <div class="fs-hint"><kbd>F</kbd> / <kbd>F11</kbd> esci · <kbd>R</kbd> aggiorna</div>
         </footer>
     </div>
 
@@ -432,13 +432,18 @@
                             setTimeout(() => this.syncFullscreen(), 150);
                             return;
                         }
-                        if (!this.isFullscreen) return;
                         const target = event.target;
                         const tag = (target && target.tagName || "").toLowerCase();
                         if (tag === "input" || tag === "textarea" || tag === "select" ||
                             (target && target.isContentEditable)) return;
-                        if (!event.ctrlKey && !event.metaKey && !event.altKey &&
-                            (event.key === "r" || event.key === "R")) {
+                        if (event.ctrlKey || event.metaKey || event.altKey) return;
+                        if (event.key === "f" || event.key === "F") {
+                            event.preventDefault();
+                            if (!event.repeat) this.toggleFullscreen();
+                            return;
+                        }
+                        if (!this.isFullscreen) return;
+                        if (event.key === "r" || event.key === "R") {
                             event.preventDefault();
                             this.loadSchedule();
                         }
