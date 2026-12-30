@@ -159,27 +159,17 @@ tbody tr.row-highlight td {
 }
 
 .empty-state {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
     text-align: center;
     color: var(--text-muted);
-    padding: 0.75rem 1rem;
-    margin-top: 0.75rem;
+    padding: 2.25rem 1rem;
+    margin-top: 1rem;
     background: var(--surface);
     border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
 }
 
 .empty-state p {
-    margin: 0;
-}
-
-.empty-state button {
-    padding: 0.4rem 0.75rem;
-    font-size: 0.84rem;
+    margin: 0 0 1rem;
 }
 
 .load-error,
