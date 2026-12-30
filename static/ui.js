@@ -89,7 +89,7 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_COLOR_MODES = ["auto", "light", "dark"];
-    const VALID_UI_THEMES = ["classic", "bootstrap"];
+    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2"];
     let appearanceModal = null;
     let appearanceReturnFocus = null;
 
@@ -121,7 +121,7 @@
         const value = document.documentElement.dataset.uiTheme;
         return VALID_UI_THEMES.includes(value)
             ? value
-            : readAppearanceValue(UI_THEME_KEY, VALID_UI_THEMES, "classic");
+            : readAppearanceValue(UI_THEME_KEY, VALID_UI_THEMES, "bootstrap");
     }
 
     function applyAppearanceFromStorage() {
@@ -238,6 +238,13 @@
                             <span>
                                 <strong>Bootstrap 5</strong>
                                 <small>Aspetto ispirato a Bootstrap 5</small>
+                            </span>
+                        </label>
+                        <label class="appearance-choice">
+                            <input type="radio" name="appearanceUiTheme" value="bootstrap2" />
+                            <span>
+                                <strong>Bootstrap 2</strong>
+                                <small>Aspetto classico ispirato a Bootstrap 2</small>
                             </span>
                         </label>
                     </div>

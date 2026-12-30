@@ -4,7 +4,7 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_MODES = ["auto", "light", "dark"];
-    const VALID_THEMES = ["classic", "bootstrap"];
+    const VALID_THEMES = ["classic", "bootstrap", "bootstrap2"];
 
     function readValue(key, valid, fallback) {
         try {
@@ -17,5 +17,5 @@
 
     const root = document.documentElement;
     root.dataset.themeMode = readValue(COLOR_MODE_KEY, VALID_MODES, "auto");
-    root.dataset.uiTheme = readValue(UI_THEME_KEY, VALID_THEMES, "classic");
+    root.dataset.uiTheme = readValue(UI_THEME_KEY, VALID_THEMES, "bootstrap");
 })();
