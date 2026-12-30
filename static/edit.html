@@ -386,9 +386,9 @@
                         x-show="editingId !== null"
                         :class="{ 'is-excluded': editingId !== null && isStatsExcluded(editingId) }"
                         :aria-pressed="editingId !== null ? isStatsExcluded(editingId).toString() : 'false'"
-                        :title="editingId !== null && isStatsExcluded(editingId) ? 'Includi nelle statistiche' : 'Escludi dalle statistiche'"
+                        :title="editingId !== null && isStatsExcluded(editingId) ? 'Escluso dalle statistiche' : 'Escludi dalle statistiche'"
                         @click="toggleEditingStatsExclusion()"
-                        x-text="editingId !== null && isStatsExcluded(editingId) ? 'Includi nelle statistiche' : 'Escludi dalle statistiche'"></button>
+                        x-text="editingId !== null && isStatsExcluded(editingId) ? 'Escluso dalle statistiche' : 'Escludi dalle statistiche'"></button>
                     <button type="button" @click="closeModal()" :disabled="saving">Annulla</button>
                     <button type="submit" class="button-primary" :disabled="saving">
                         <span x-show="!saving" x-text="editingId === null ? 'Aggiungi riga' : 'Salva modifiche'"></span><span x-show="saving">Salvataggio…</span>
