@@ -744,37 +744,23 @@ internal class Program
 
         app.MapPost("/logout", async ctx =>
         {
-            var rootPath = $"{ctx.Request.PathBase}/";
+            var loginPath = $"{ctx.Request.PathBase}/login";
 
             if (IsLocal(ctx.User))
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("Logging out local user");
                 Console.ResetColor();
-
-                await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                ctx.Response.Redirect(rootPath);
             }
             else
             {
                 Console.ForegroundColor = ConsoleColor.Blue;
                 Console.WriteLine("Logging out nextcloud user");
                 Console.ResetColor();
-
-                await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-
-                await ctx.SignOutAsync(
-                    OpenIdConnectDefaults.AuthenticationScheme,
-                    new AuthenticationProperties
-                    {
-                        RedirectUri = rootPath
-                    });
-
-                if (!ctx.Response.HasStarted && ctx.Response.StatusCode == StatusCodes.Status200OK)
-                {
-                    ctx.Response.Redirect(rootPath);
-                }
             }
+
+            await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            ctx.Response.Redirect(loginPath);
         });
 
         app.MapGet("/{**path}", (string? path, HttpContext ctx) =>
