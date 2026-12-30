@@ -123,27 +123,6 @@
                     </button>
                 </div>
 
-                <div class="list-status">
-                    <span x-text="`${visibleSlots().length} slot da mostrare`"></span>
-                    <span class="save-status" aria-live="polite" :class="{
-                        'is-saving': saveStatus === 'saving',
-                        'is-saved': saveStatus === 'saved',
-                        'is-error': saveStatus === 'error'
-                    }">
-                        <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
-                        <template x-if="saveStatus === 'saved' && lastSavedAt">
-                            <span class="status-with-icon">
-                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                    aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <span x-text="`Salvato alle ${savedAtText()}`"></span>
-                            </span>
-                        </template>
-                        <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
-                    </span>
-                </div>
                 </div>
 
                 <table>
@@ -157,6 +136,31 @@
                         </tr>
                     </thead>
                     <tbody>
+                        <tr class="list-status-row">
+                            <td colspan="5">
+                                <div class="list-status">
+                                    <span x-text="`${visibleSlots().length} slot da mostrare`"></span>
+                                    <span class="save-status" aria-live="polite" :class="{
+                                        'is-saving': saveStatus === 'saving',
+                                        'is-saved': saveStatus === 'saved',
+                                        'is-error': saveStatus === 'error'
+                                    }">
+                                        <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
+                                        <template x-if="saveStatus === 'saved' && lastSavedAt">
+                                            <span class="status-with-icon">
+                                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                                    aria-hidden="true">
+                                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                                </svg>
+                                                <span x-text="`Salvato alle ${savedAtText()}`"></span>
+                                            </span>
+                                        </template>
+                                        <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>
                         <template x-for="slot in visibleSlots()" :key="slot.id">
                             <tr :id="`slot-row-${slot.id}`" :class="{
                                 'current slot': isCurrentSlot(slot),
