@@ -360,6 +360,14 @@
     color: var(--pause);
 }
 
+.timeline-board .slot-box.subject-accent {
+    border-left: 4px solid var(--subject-color);
+}
+
+.timeline-board .slot-box.subject-accent:not(.past):not(.pausa) .slot-subject {
+    color: var(--subject-color);
+}
+
 .slot-topic {
     font-size: 0.96rem;
     color: var(--text-secondary);

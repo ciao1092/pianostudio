@@ -1,21 +1,6 @@
 (function () {
     "use strict";
 
-    const PALETTE = [
-        "var(--chart-1)",
-        "var(--chart-2)",
-        "var(--chart-3)",
-        "var(--chart-4)",
-        "var(--chart-5)",
-        "var(--chart-6)",
-        "var(--chart-7)",
-        "var(--chart-8)",
-        "var(--chart-9)",
-        "var(--chart-10)",
-        "var(--chart-11)",
-        "var(--chart-12)",
-    ];
-
     const WEEKDAYS = [
         { day: 1, short: "Lun", long: "Lunedì" },
         { day: 2, short: "Mar", long: "Martedì" },
@@ -141,8 +126,10 @@
         return `${h}h${String(m).padStart(2, "0")}`;
     }
 
-    function colorFor(index) {
-        return PALETTE[index % PALETTE.length];
+    function subjectHue(name) {
+        return window.PianoStudio && window.PianoStudio.subjectHue
+            ? window.PianoStudio.subjectHue(name)
+            : 220;
     }
 
     function formatPercent(value) {
@@ -260,7 +247,7 @@
 
         const segments = subjects
             .map((subject, index) => {
-                const color = colorFor(index);
+                const hue = subjectHue(subject.materia);
                 const seconds = Number(subject.minutes) * 60;
                 const fraction = seconds / totalSeconds;
                 const dash = fraction * circumference;
@@ -268,7 +255,7 @@
                 offsetSeconds += seconds;
                 return `<circle class="donut-segment" data-index="${index}"
                     cx="110" cy="110" r="${radius}" fill="none"
-                    style="stroke:${color}" stroke-width="28"
+                    style="--subject-hue:${hue}" stroke-width="28"
                     stroke-dasharray="${dash.toFixed(3)} ${(circumference - dash).toFixed(3)}"
                     stroke-dashoffset="${dashOffset.toFixed(3)}"
                     transform="rotate(-90 110 110)">
@@ -279,10 +266,10 @@
 
         const legend = subjects
             .map((subject, index) => {
-                const color = colorFor(index);
+                const hue = subjectHue(subject.materia);
                 return `<li class="legend-item" data-index="${index}"
                     title="${escapeHtml(subject.materia)}: ${escapeHtml(formatDuration(subject.minutes))} · ${escapeHtml(String(subject.slots))} sessioni">
-                    <span class="legend-dot" style="background:${color}"></span>
+                    <span class="legend-dot subject-accent" style="--subject-hue:${hue}"></span>
                     <span class="legend-name">${escapeHtml(subject.materia)}</span>
                     <span class="legend-value">${escapeHtml(formatDuration(subject.minutes))}</span>
                     <span class="legend-pct">${escapeHtml(formatPercent(subject.percentage))}</span>
@@ -572,13 +559,13 @@
                 <tbody>
                     ${subjects
                         .map((subject, index) => {
-                            const color = colorFor(index);
+                            const hue = subjectHue(subject.materia);
                             const pct = Math.max(0, Math.min(100, Number(subject.percentage) || 0));
                             return `<tr>
                                 <td>
-                                    <span class="subject-cell">
-                                        <span class="legend-dot" style="background:${color}"></span>
-                                        <span>${escapeHtml(subject.materia)}</span>
+                                    <span class="subject-cell subject-accent" style="--subject-hue:${hue}">
+                                        <span class="legend-dot"></span>
+                                        <span class="subject-name">${escapeHtml(subject.materia)}</span>
                                     </span>
                                 </td>
                                 <td class="num">${escapeHtml(String(subject.slots))}</td>
@@ -586,7 +573,7 @@
                                 <td class="share-cell">
                                     <div class="share-wrap">
                                         <div class="share-track">
-                                            <div class="share-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div>
+                                            <div class="share-fill subject-accent" style="width:${pct.toFixed(1)}%;--subject-hue:${hue}"></div>
                                         </div>
                                         <span class="share-pct">${escapeHtml(formatPercent(subject.percentage))}</span>
                                     </div>

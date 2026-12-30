@@ -60,7 +60,7 @@ tr td:last-child {
 }
 
 .slot.past td {
-    opacity: 0.72;
+    color: var(--text-muted);
 }
 
 .slot.current td {

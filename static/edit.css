@@ -147,6 +147,31 @@
     font-weight: 650;
 }
 
+.subject-cell-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.subject-cell-inline .subject-dot {
+    width: 0.58rem;
+    height: 0.58rem;
+}
+
+.subject-cell-inline .subject-name {
+    color: var(--subject-color, inherit);
+}
+
+.chip .subject-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+}
+
+.chip.subject-accent:hover {
+    border-color: var(--subject-color);
+}
+
 .table-actions {
     display: flex;
     gap: 0.4rem;

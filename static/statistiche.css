@@ -276,6 +276,7 @@
 }
 
 .donut-segment {
+    stroke: hsl(var(--subject-hue, 220) var(--subject-saturation) var(--subject-lightness));
     transition: opacity 0.15s ease, stroke-width 0.15s ease;
     cursor: pointer;
 }
@@ -350,6 +351,7 @@
     height: 10px;
     border-radius: 50%;
     flex-shrink: 0;
+    background: var(--subject-color, var(--track));
 }
 
 .legend-name {
@@ -595,6 +597,10 @@
     height: 11px;
 }
 
+.subject-cell .subject-name {
+    color: var(--subject-color, inherit);
+}
+
 .share-cell {
     min-width: 130px;
 }
@@ -617,6 +623,7 @@
 .share-fill {
     height: 100%;
     border-radius: 999px;
+    background: var(--subject-color, var(--accent));
 }
 
 .share-pct {

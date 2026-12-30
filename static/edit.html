@@ -166,7 +166,14 @@
                                     <span x-text="formatDateTime(slot.endDateTime)"></span>
                                     <span class="duration-label" x-text="getDurationLabel(slot)"></span>
                                 </td>
-                                <td data-label="Materia" class="materia-cell" x-text="slot.materia || '—'"></td>
+                                <td data-label="Materia" class="materia-cell">
+                                    <span class="subject-cell-inline"
+                                        :class="{ 'subject-accent': !!slot.materia }"
+                                        :style="`--subject-hue: ${subjectHue(slot.materia)}`">
+                                        <span class="subject-dot" aria-hidden="true" x-show="!!slot.materia"></span>
+                                        <span class="subject-name" x-text="slot.materia || '—'"></span>
+                                    </span>
+                                </td>
                                 <td data-label="Argomento" x-text="slot.argomento || '—'"></td>
                                 <td data-label="Azioni">
                                     <div class="table-actions">
@@ -237,8 +244,12 @@
                     </datalist>
                     <div class="chip-row" x-show="existingMaterie().length > 0" aria-label="Materie già usate">
                         <template x-for="m in existingMaterie()" :key="m">
-                            <button type="button" class="chip"
-                                @click="draft.materia = m; clearError('materia')" x-text="m"></button>
+                            <button type="button" class="chip subject-accent"
+                                :style="`--subject-hue: ${subjectHue(m)}`"
+                                @click="draft.materia = m; clearError('materia')">
+                                <span class="subject-dot" aria-hidden="true"></span>
+                                <span x-text="m"></span>
+                            </button>
                         </template>
                     </div>
                     <p class="field-hint" id="materia-hint">Scegli dalle proposte o scrivi una nuova materia.</p>
@@ -469,6 +480,12 @@
             savedAtText() {
                 if (!this.lastSavedAt) return "";
                 return this.lastSavedAt.toLocaleTimeString("it-IT");
+            },
+
+            subjectHue(name) {
+                return window.PianoStudio && window.PianoStudio.subjectHue
+                    ? window.PianoStudio.subjectHue(name)
+                    : 220;
             },
 
             userInitial() {

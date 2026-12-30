@@ -154,13 +154,13 @@
                 </template>
 
                 <template x-for="slot in displayedSlots" :key="slot.id">
-                    <div :id="`main-slot-${slot.id}`" class="slot-box" :class="{
+                    <div :id="`main-slot-${slot.id}`" class="slot-box subject-accent" :class="{
                             'current': isCurrentSlot(slot),
                             'pausa': isPausa(slot),
                             'past': isToday() && isPastSlot(slot),
                             'overlap': slot.columns > 1,
                             'compact': slot.compact
-                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns};`">
+                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`">
                         <div>
                             <div class="slot-subject" x-text="slot.materia"></div>
 
@@ -215,7 +215,9 @@
                 <div class="fs-label">Slot attuale</div>
                 <template x-if="fsCurrent()">
                     <div>
-                        <div class="fs-cur-subject" x-text="fsCurrent().materia"></div>
+                        <div class="fs-cur-subject subject-accent"
+                            :style="`--subject-hue: ${subjectHue(fsCurrent().materia)}`"
+                            x-text="fsCurrent().materia"></div>
                         <div class="fs-cur-topic" x-show="(fsCurrent().argomento || '').length > 0"
                             x-text="fsCurrent().argomento"></div>
                         <div class="fs-cur-range" x-text="formatTimeRange(fsCurrent())"></div>
@@ -240,7 +242,9 @@
                 <div class="fs-label">Slot successivo</div>
                 <template x-if="fsNext()">
                     <div>
-                        <div class="fs-next-subject" x-text="fsNext().materia"></div>
+                        <div class="fs-next-subject subject-accent"
+                            :style="`--subject-hue: ${subjectHue(fsNext().materia)}`"
+                            x-text="fsNext().materia"></div>
                         <div class="fs-next-topic" x-show="(fsNext().argomento || '').length > 0"
                             x-text="fsNext().argomento"></div>
                         <div class="fs-next-range" x-text="formatTimeRange(fsNext())"></div>
@@ -258,7 +262,9 @@
                 <div class="fs-label">Dopo…</div>
                 <template x-if="fsAfter()">
                     <div>
-                        <div class="fs-after-subject" x-text="fsAfter().materia"></div>
+                        <div class="fs-after-subject subject-accent"
+                            :style="`--subject-hue: ${subjectHue(fsAfter().materia)}`"
+                            x-text="fsAfter().materia"></div>
                         <div class="fs-after-topic" x-show="(fsAfter().argomento || '').length > 0"
                             x-text="fsAfter().argomento"></div>
                         <div class="fs-after-range" x-text="formatTimeRange(fsAfter())"></div>
@@ -813,6 +819,12 @@
 
                 isPausa(slot) {
                     return !!slot && (slot.materia || "").toLowerCase().includes("pausa");
+                },
+
+                subjectHue(name) {
+                    return window.PianoStudio && window.PianoStudio.subjectHue
+                        ? window.PianoStudio.subjectHue(name)
+                        : 220;
                 },
 
                 /* ---------- "Condividi PDF" (giorno per giorno) ---------- */
