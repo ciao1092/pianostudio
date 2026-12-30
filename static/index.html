@@ -54,7 +54,7 @@
             </a>
         </div> -->
 
-        <div class="info-bar">
+        <div class="info-bar actions-bar">
             <a href="edit" class="button"><button>Modifica</button></a>
             <a href="statistiche" class="button"><button>Statistiche</button></a>
             <button type="button" @click="openPdfDialog()">Condividi PDF</button>
@@ -77,7 +77,7 @@
         <div class="day-heading" x-text="formatDisplayDate()"></div>
 
         <template x-if="displayedSlots.length === 0">
-            <div style="text-align: center; padding: 2rem; color: #999;">
+            <div class="empty-day">
                 Nessuno slot da visualizzare per questo giorno
             </div>
         </template>

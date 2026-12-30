@@ -1,22 +1,43 @@
-button, input[type="button"] {
-	border: 2px solid #33333355;
-	border-radius: 6px;
-	background-color: #fff;
-	padding: 3px 7px;
+button,
+input[type="button"] {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 0.55rem 0.95rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition:
+        background-color var(--transition),
+        border-color var(--transition),
+        color var(--transition),
+        box-shadow var(--transition),
+        transform var(--transition);
 }
 
-button:hover, input[type="button"]:hover {
-	background-color: #00000010;
+button:hover,
+input[type="button"]:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
 }
 
-@media (prefers-color-scheme: dark) {
-	button, input[type="button"] {
-		background-color: #222;
-		color: #eee;
-		border-color: #ffffff33;
-	}
+button:active,
+input[type="button"]:active {
+    transform: translateY(1px);
+}
 
-	button:hover, input[type="button"]:hover {
-		background-color: #ffffff15;
-	}
+button:disabled,
+input[type="button"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
 }

@@ -1,118 +1,77 @@
+@import url('theme.css');
 @import url("navbar.css");
 @import url("date-picker.css");
 @import url('button.css');
 @import url('x-cloak.css');
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    margin: 20px;
-    padding: 0;
-    background-color: white;
-    font-size: 0.95em;
-}
-
-h1 {
-    text-align: center;
-    color: #2c3e50;
-    margin-bottom: 10px;
-    font-size: 2em;
-}
-
-.info-bar {
-    text-align: center;
-    font-size: 1em;
-    color: #555;
-    margin-bottom: 20px;
-}
-
-.current-time {
-    font-weight: bold;
-    color: #1976d2;
-}
-
-button {
-    cursor: pointer;
-}
-
 /* ---------- Modern Table Styling ---------- */
 table {
     width: 100%;
     border-collapse: separate;
-    /* keep cell borders distinct */
     border-spacing: 0;
-    /* remove default gaps */
-    /* background-color: #fff; */
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    /* subtle depth */
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
 }
 
-/* Header */
 th {
-    background-color: #333;
-    color: white;
-    font-weight: 600;
-    padding: 12px 16px;
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.85rem 1rem;
     text-align: left;
     position: sticky;
-    /* keep header visible on scroll */
     top: 0;
+    border-bottom: 1px solid var(--border);
+    z-index: 1;
 }
 
-/* Body rows */
 td {
-    padding: 12px 16px;
-    /* background-color: #fff; */
-    transition: background-color 0.15s ease-in-out;
+    padding: 0.9rem 1rem;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    transition: background-color var(--transition);
 }
 
-/* Alternating rows – lighter contrast */
-tbody tr:not(:hover):nth-child(even) td:not(.slot.current td) {
-    background-color: #f7fafc;
+tbody tr:last-child td {
+    border-bottom: none;
 }
 
-/* Hover effect */
+tbody tr:nth-child(even) td {
+    background-color: var(--surface-2);
+}
+
 tbody tr:hover td {
-    background-color: #e8f0fe;
-    /* soft blue‑gray highlight */
+    background-color: var(--surface-hover);
 }
 
-/* Rounded corners for first/last cells */
-tr:first-child td:first-child {
-    border-top-left-radius: 8px;
-}
-
-tr:first-child td:last-child {
-    border-top-right-radius: 8px;
-}
-
-tr:last-child td:first-child {
-    border-bottom-left-radius: 8px;
-}
-
-tr:last-child td:last-child {
-    border-bottom-right-radius: 8px;
-}
-
-/* Remove the old border on the right‑most cell (keeps layout tidy) */
 tr td:last-child {
     width: auto;
     max-width: none;
 }
 
-/* Past / current slot colors – keep your custom classes */
 .slot.past {
-    /* background-color: #eee; */
-    color: #888;
+    color: var(--text-muted);
 }
 
-.slot.current {
-	background-color: #e4f4ff !important;
-	outline: 4px #4db5ff55 solid;
-    border-radius: 10px;
+.slot.past td {
+    opacity: 0.72;
 }
 
-/* Optional: make the table responsive on small screens */
-@media (max-width: 600px) {
+.slot.current td {
+    background-color: var(--current-bg) !important;
+}
+
+.slot.current td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@media (max-width: 700px) {
     table,
     thead,
     tbody,
@@ -122,6 +81,14 @@ tr td:last-child {
         display: block;
     }
 
+    table {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        overflow: visible;
+    }
+
     thead {
         position: absolute;
         top: -9999px;
@@ -129,77 +96,40 @@ tr td:last-child {
     }
 
     tr {
-        margin-bottom: 1rem;
+        margin-bottom: 0.9rem;
+        padding: 0.35rem 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
     }
 
     td {
-        padding-left: 50%;
+        border: none;
+        padding: 0.45rem 1rem 0.45rem 45%;
         position: relative;
         text-align: right;
+        background: transparent !important;
+    }
+
+    tbody tr:nth-child(even) td {
+        background: transparent;
     }
 
     td::before {
         content: attr(data-label);
         position: absolute;
-        left: 0;
-        width: 45%;
-        padding-left: 12px;
+        left: 1rem;
+        width: 40%;
+        padding-left: 0;
         font-weight: 600;
         text-align: left;
-        color: #555;
+        color: var(--text-muted);
+        font-size: 0.82rem;
     }
-}
 
-@media (prefers-color-scheme: dark) {
-	body {
-		background-color: #121212;
-		color: #e0e0e0;
-	}
-
-	h1 {
-		color: #90caf9;
-	}
-
-	.info-bar {
-		color: #aaa;
-	}
-
-	.current-time {
-		color: #64b5f6;
-	}
-
-	table {
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-	}
-
-	th {
-		background-color: #222;
-		color: #eee;
-	}
-
-	td {
-		background-color: #181818;
-		color: #ddd;
-	}
-
-	tbody tr:not(:hover):nth-child(even) td:not(.slot.current td) {
-		background-color: #202020;
-	}
-
-	tbody tr:hover td {
-		background-color: #263238;
-	}
-
-	td::before {
-		color: #aaa;
-	}
-
-	.slot.past {
-		color: #777;
-	}
-
-	.slot.current {
-		background-color: #123047 !important;
-		outline-color: #64b5f6;
-	}
+    .slot.current td:first-child {
+        box-shadow: none;
+    }
 }
