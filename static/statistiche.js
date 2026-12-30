@@ -2,18 +2,18 @@
     "use strict";
 
     const PALETTE = [
-        "#1976d2",
-        "#00897b",
-        "#7e57c2",
-        "#ef6c00",
-        "#c62828",
-        "#2e7d32",
-        "#ad1457",
-        "#5d4037",
-        "#0288d1",
-        "#f9a825",
-        "#6d4c41",
-        "#455a64",
+        "var(--chart-1)",
+        "var(--chart-2)",
+        "var(--chart-3)",
+        "var(--chart-4)",
+        "var(--chart-5)",
+        "var(--chart-6)",
+        "var(--chart-7)",
+        "var(--chart-8)",
+        "var(--chart-9)",
+        "var(--chart-10)",
+        "var(--chart-11)",
+        "var(--chart-12)",
     ];
 
     const WEEKDAYS = [
@@ -185,7 +185,7 @@
                 offsetSeconds += seconds;
                 return `<circle class="donut-segment" data-index="${index}"
                     cx="110" cy="110" r="${radius}" fill="none"
-                    stroke="${color}" stroke-width="28"
+                    style="stroke:${color}" stroke-width="28"
                     stroke-dasharray="${dash.toFixed(3)} ${(circumference - dash).toFixed(3)}"
                     stroke-dashoffset="${dashOffset.toFixed(3)}"
                     transform="rotate(-90 110 110)">
@@ -211,7 +211,7 @@
             <div class="pie-layout">
                 <div class="donut-wrap" id="donut-wrap">
                     <svg viewBox="0 0 220 220" role="img" aria-label="Grafico a torta del tempo di studio per materia">
-                        <circle cx="110" cy="110" r="${radius}" fill="none" stroke="var(--track)" stroke-width="28"></circle>
+                        <circle cx="110" cy="110" r="${radius}" fill="none" style="stroke:var(--track)" stroke-width="28"></circle>
                         ${segments}
                     </svg>
                     <div class="donut-center">
@@ -251,6 +251,7 @@
 
         if (max <= 0) {
             container.innerHTML = `<div class="chart-empty">Nessun dato settimanale.</div>`;
+            $("weekday-meta").textContent = "";
             return;
         }
 
@@ -273,14 +274,7 @@
                     .join("")}
             </div>`;
 
-        const meta = document.querySelector("#weekday-chart").closest(".card").querySelector(".card-head");
-        let pill = meta.querySelector(".card-meta");
-        if (!pill) {
-            pill = document.createElement("div");
-            pill.className = "card-meta";
-            meta.appendChild(pill);
-        }
-        pill.textContent = `Giorno top: ${best.long}`;
+        $("weekday-meta").textContent = `Giorno top: ${best.long}`;
     }
 
     function renderHourChart(stats) {
@@ -442,6 +436,23 @@
         renderSubjectsTable(stats);
     }
 
+    function updateClock() {
+        const now = new Date();
+        const dateEl = $("current-date");
+        const timeEl = $("current-time");
+        if (dateEl) {
+            dateEl.textContent = now.toLocaleDateString("it-IT", {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+            });
+        }
+        if (timeEl) {
+            timeEl.textContent = now.toLocaleTimeString("it-IT");
+        }
+    }
+
     function showError(message) {
         $("loading").hidden = true;
         $("dashboard").hidden = true;
@@ -489,6 +500,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+        updateClock();
+        setInterval(updateClock, 1000);
         $("retry-btn").addEventListener("click", load);
         load();
     });

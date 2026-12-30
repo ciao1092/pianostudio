@@ -12,7 +12,7 @@
 </head>
 
 <body>
-    <div class="page">
+    <div class="container-stats">
         <nav class="navbar" id="navbar" hidden>
             <span class="navbar-user">
                 <span class="avatar" aria-hidden="true">
@@ -32,13 +32,18 @@
             </form>
         </nav>
 
-        <header class="page-header">
-            <div>
-                <h1>Statistiche</h1>
-                <p class="page-subtitle">Il tuo riepilogo di studio: materie, giorni, orari e costanza.</p>
-            </div>
-            <a class="back-link" href="./">← Torna al piano di studio</a>
-        </header>
+        <h1>Statistiche</h1>
+        <p class="page-subtitle">Il tuo riepilogo di studio: materie, giorni, orari e costanza.</p>
+
+        <div class="info-bar">
+            <span id="current-date"></span>
+            —
+            <span class="current-time" id="current-time"></span>
+        </div>
+
+        <div class="info-bar">
+            <a href="./"><button type="button">← Torna al piano di studio</button></a>
+        </div>
 
         <div id="loading" class="state-card" role="status">Caricamento statistiche…</div>
 
@@ -50,7 +55,7 @@
         <div id="empty" class="state-card empty" hidden>
             <h2>Ancora nessuno studio registrato</h2>
             <p>Quando aggiungi degli slot al tuo piano di studio (esclusi quelli chiamati «Pausa»), qui vedrai le tue statistiche.</p>
-            <a href="edit">Vai alla modifica del piano</a>
+            <a href="edit"><button type="button">Vai alla modifica del piano</button></a>
         </div>
 
         <main id="dashboard" hidden>
@@ -73,6 +78,7 @@
                             <h2>Giorni della settimana</h2>
                             <p class="card-sub">Quando studi di più durante la settimana</p>
                         </div>
+                        <div class="card-meta" id="weekday-meta"></div>
                     </div>
                     <div id="weekday-chart" class="weekday-chart"></div>
                 </article>
