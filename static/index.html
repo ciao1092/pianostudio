@@ -122,15 +122,6 @@
             </div>
 
             <div class="page-toolbar-right">
-                <template x-if="isToday()">
-                    <button type="button" class="toggle-ended"
-                        @click="showPastSlots = !showPastSlots; filterSlots()"
-                        :aria-pressed="showPastSlots.toString()"
-                        :title="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"
-                        :aria-label="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'">
-                        <span x-text="showPastSlots ? 'Nascondi' : 'Mostra'"></span>
-                    </button>
-                </template>
                 <button type="button" @click="openPdfDialog()" title="Condividi PDF" aria-label="Condividi PDF">
                     Condividi
                 </button>
@@ -144,32 +135,55 @@
             </div>
         </template>
 
-        <template x-for="slot in displayedSlots" :key="slot.id">
-            <div :class="{
-                'slot-box current': isCurrentSlot(slot),
-                'slot-box': !isCurrentSlot(slot),
-                'pausa': isPausa(slot)
-            }">
-                <div>
-                    <div class="slot-subject" x-text="slot.materia"></div>
-
-                    <div class="slot-topic" x-text="slot.argomento"></div>
-
-                    <div class="slot-time">
-                        <strong x-text="formatRangeWithDay(slot)"></strong>
-                    </div>
-
-                    <div class="time-remaining">
-                        <template x-if="isCurrentSlot(slot)">
-                            <span>Ancora <strong x-text="getRemainingTime(slot)"></strong></span>
-                        </template>
-                        <template x-if="!isCurrentSlot(slot)">
-                            <span>Durata: <strong x-text="getDuration(slot)"></strong></span>
-                        </template>
-                    </div>
-                </div>
+        <div class="day-timeline" x-show="displayedSlots.length > 0">
+            <div class="timeline-hours" aria-hidden="true">
+                <template x-for="hour in hours" :key="hour">
+                    <span class="timeline-hour-label" :class="{ 'first': hour === 0, 'last': hour === 24 }"
+                        :style="`top: ${(hour / 24) * 100}%`" x-text="formatHourLabel(hour)"></span>
+                </template>
             </div>
-        </template>
+
+            <div class="timeline-board">
+                <template x-for="slot in displayedSlots" :key="slot.id">
+                    <div :id="`main-slot-${slot.id}`" class="slot-box" :class="{
+                            'current': isCurrentSlot(slot),
+                            'pausa': isPausa(slot),
+                            'past': isToday() && isPastSlot(slot)
+                        }" :style="`top: ${slotTopPercent(slot)}%; min-height: ${slotHeightPercent(slot)}%;`">
+                        <div>
+                            <div class="slot-subject" x-text="slot.materia"></div>
+
+                            <div class="slot-topic" x-text="slot.argomento"></div>
+
+                            <div class="slot-time">
+                                <strong x-text="formatRangeWithDay(slot)"></strong>
+                            </div>
+
+                            <div class="time-remaining">
+                                <template x-if="isCurrentSlot(slot)">
+                                    <span>Ancora <strong x-text="getRemainingTime(slot)"></strong></span>
+                                </template>
+                                <template x-if="!isCurrentSlot(slot)">
+                                    <span>Durata: <strong x-text="getDuration(slot)"></strong></span>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="isToday()">
+                    <div class="timeline-now" :style="`top: ${currentTimePercent()}%`" aria-hidden="true">
+                        <span class="timeline-now-label" x-text="formatCurrentTimeShort()"></span>
+                    </div>
+                </template>
+
+                <template x-if="isToday() && displayedSlots.length > 0">
+                    <div class="day-end-note" :style="`top: calc(${dayEndNoteTop()}% + 0.9rem)`">
+                        Nient'altro per oggi
+                    </div>
+                </template>
+            </div>
+        </div>
     </div>
 
     <!-- Fullscreen "Adesso" dashboard (shown automatically when the page is fullscreen) -->
@@ -181,7 +195,6 @@
             </div>
             <div class="fs-clock-box">
                 <div class="fs-clock" x-text="formatClock()"></div>
-                <div class="fs-user" x-text="fsUserText()"></div>
             </div>
         </header>
 
@@ -312,8 +325,8 @@
                 selectedDate: "",
                 user: null,
                 userPictureFailed: false,
-                showPastSlots: false, // Tracks the "Mostra terminati" state
                 now: new Date(),
+                hours: Array.from({ length: 25 }, (_, hour) => hour),
 
                 // Fullscreen "Adesso" dashboard
                 isFullscreen: false,
@@ -342,7 +355,9 @@
                         this.user = await user_response.json();
                     }
 
-                    // Update time and recalculate filters/remaining times every second
+                    this.scrollToCurrentSlot();
+
+                    // Update time and recalculate remaining times every second
                     setInterval(() => {
                         this.update();
                     }, 1000);
@@ -475,18 +490,10 @@
                 filterSlots() {
                     const selectedDateObj = new Date(this.selectedDate);
                     const selectedDateString = selectedDateObj.toLocaleDateString('it-IT');
-                    const currentTime = new Date();
 
                     this.displayedSlots = this.schedule.filter(slot => {
                         const slotDate = new Date(slot.startDateTime).toLocaleDateString('it-IT');
-                        if (slotDate !== selectedDateString) return false;
-
-                        if (this.isToday() && !this.showPastSlots) {
-                            const slotEndTime = new Date(slot.endDateTime);
-                            return slotEndTime > currentTime;
-                        }
-
-                        return true;
+                        return slotDate === selectedDateString;
                     });
                 },
 
@@ -501,9 +508,6 @@
                     });
 
                     this.currentTime = this.now.toLocaleTimeString("it-IT");
-
-                    // Keep filtering active so slots disappear automatically when they expire
-                    this.filterSlots();
                 },
 
                 isCurrentSlot(slot) {
@@ -511,6 +515,73 @@
                     const end = new Date(slot.endDateTime);
 
                     return this.now >= start && this.now < end;
+                },
+
+                isPastSlot(slot) {
+                    return this.now >= new Date(slot.endDateTime);
+                },
+
+                minutesOfDay(value) {
+                    const date = new Date(value);
+                    return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+                },
+
+                slotTopPercent(slot) {
+                    return (this.minutesOfDay(slot.startDateTime) / 1440) * 100;
+                },
+
+                slotHeightPercent(slot) {
+                    const start = new Date(slot.startDateTime);
+                    const end = new Date(slot.endDateTime);
+                    const durationMinutes = Math.max(15, (end - start) / 60000);
+                    const startMinutes = this.minutesOfDay(slot.startDateTime);
+                    const clampedMinutes = Math.min(durationMinutes, 1440 - startMinutes);
+                    return (clampedMinutes / 1440) * 100;
+                },
+
+                currentTimePercent() {
+                    const minutes = this.minutesOfDay(this.now);
+                    return Math.min(100, Math.max(0, (minutes / 1440) * 100));
+                },
+
+                dayEndNoteTop() {
+                    if (!this.displayedSlots.length) return 0;
+                    const last = this.displayedSlots[this.displayedSlots.length - 1];
+                    const endMinutes = this.minutesOfDay(last.endDateTime);
+                    return Math.min((endMinutes / 1440) * 100, 96.2);
+                },
+
+                formatHourLabel(hour) {
+                    return `${String(hour).padStart(2, "0")}:00`;
+                },
+
+                formatCurrentTimeShort() {
+                    return this.now.toLocaleTimeString("it-IT", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                    });
+                },
+
+                focusSlotId() {
+                    if (!this.displayedSlots.length || !this.isToday()) return null;
+                    const current = this.displayedSlots.find(slot => this.isCurrentSlot(slot));
+                    if (current) return current.id;
+                    const next = this.displayedSlots.find(slot =>
+                        new Date(slot.endDateTime) > this.now);
+                    if (next) return next.id;
+                    return this.displayedSlots[this.displayedSlots.length - 1].id;
+                },
+
+                scrollToCurrentSlot() {
+                    window.setTimeout(() => {
+                        const id = this.focusSlotId();
+                        if (id === null || id === undefined) return;
+                        const target = document.getElementById(`main-slot-${id}`);
+                        if (target) {
+                            target.scrollIntoView({ block: "center", behavior: "auto" });
+                        }
+                    }, 120);
                 },
 
                 formatDisplayDate() {
@@ -803,18 +874,6 @@
                     if (!this.user) return "";
                     const name = (this.user.fullName || "").trim() || (this.user.userName || "").trim();
                     return name ? name.charAt(0).toUpperCase() : "?";
-                },
-
-                fsUserText() {
-                    if (!this.user) return "";
-                    const display = (this.user.fullName || "").trim() || this.user.userName || "";
-                    let text = display ? `Benvenuto, ${display}` : "";
-                    if (this.user.fullName && this.user.userName &&
-                        this.user.userName !== this.user.fullName) {
-                        text += ` (${this.user.userName})`;
-                    }
-                    if (this.user.local) text += " · utente locale";
-                    return text;
                 },
 
                 fsStatusText() {

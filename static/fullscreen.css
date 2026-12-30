@@ -78,12 +78,6 @@ body.fs-body {
     font-variant-numeric: tabular-nums;
 }
 
-.fs-user {
-    font-size: 1.125em;
-    color: #8ea3bf;
-    margin-top: 0.1em;
-}
-
 /* ---- banner ---- */
 .fs-banner {
     margin: 0.75em 3em 0;
