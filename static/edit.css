@@ -161,11 +161,11 @@ tbody tr.row-highlight td {
 .empty-state {
     text-align: center;
     color: var(--text-muted);
-    padding: 2.25rem 1rem;
-    margin-top: 1rem;
-    background: var(--surface);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
+    padding: 2rem 1rem;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 
 .empty-state p {
@@ -403,6 +403,13 @@ tbody tr.row-highlight td {
     .table-panel .list-status {
         padding: 0 0.25rem 0.5rem;
         border-bottom: none;
+    }
+
+    .table-panel .empty-state {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
     }
 }
 
