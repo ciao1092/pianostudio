@@ -154,13 +154,21 @@
                 </template>
 
                 <template x-for="slot in displayedSlots" :key="slot.id">
-                    <div :id="`main-slot-${slot.id}`" class="slot-box subject-accent" :class="{
+                    <div :id="`main-slot-${slot.id}`" class="slot-box" :class="{
                             'current': isCurrentSlot(slot),
                             'pausa': isPausa(slot),
                             'past': isToday() && isPastSlot(slot),
+                            'past-expanded': isPastExpanded(slot),
                             'overlap': slot.columns > 1,
-                            'compact': slot.compact
-                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`">
+                            'compact': slot.compact,
+                            'subject-accent': !isPausa(slot)
+                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`"
+                        :role="isToday() && isPastSlot(slot) ? 'button' : null"
+                        :tabindex="isToday() && isPastSlot(slot) ? 0 : null"
+                        :aria-expanded="isToday() && isPastSlot(slot) ? isPastExpanded(slot).toString() : null"
+                        @click="togglePastSlot(slot)"
+                        @keydown.enter.prevent="togglePastSlot(slot)"
+                        @keydown.space.prevent="togglePastSlot(slot)">
                         <div>
                             <div class="slot-subject" x-text="slot.materia"></div>
 
@@ -215,7 +223,7 @@
                 <div class="fs-label">Slot attuale</div>
                 <template x-if="fsCurrent()">
                     <div>
-                        <div class="fs-cur-subject subject-accent"
+                        <div class="fs-cur-subject" :class="{ 'subject-accent': !isPausa(fsCurrent()) }"
                             :style="`--subject-hue: ${subjectHue(fsCurrent().materia)}`"
                             x-text="fsCurrent().materia"></div>
                         <div class="fs-cur-topic" x-show="(fsCurrent().argomento || '').length > 0"
@@ -242,7 +250,7 @@
                 <div class="fs-label">Slot successivo</div>
                 <template x-if="fsNext()">
                     <div>
-                        <div class="fs-next-subject subject-accent"
+                        <div class="fs-next-subject" :class="{ 'subject-accent': !isPausa(fsNext()) }"
                             :style="`--subject-hue: ${subjectHue(fsNext().materia)}`"
                             x-text="fsNext().materia"></div>
                         <div class="fs-next-topic" x-show="(fsNext().argomento || '').length > 0"
@@ -262,7 +270,7 @@
                 <div class="fs-label">Dopo…</div>
                 <template x-if="fsAfter()">
                     <div>
-                        <div class="fs-after-subject subject-accent"
+                        <div class="fs-after-subject" :class="{ 'subject-accent': !isPausa(fsAfter()) }"
                             :style="`--subject-hue: ${subjectHue(fsAfter().materia)}`"
                             x-text="fsAfter().materia"></div>
                         <div class="fs-after-topic" x-show="(fsAfter().argomento || '').length > 0"
@@ -345,6 +353,7 @@
                 timelineMapping: [],
                 timelineNowTop: "0px",
                 timelineHourKey: "",
+                expandedPastIds: {},
 
                 // Fullscreen "Adesso" dashboard
                 isFullscreen: false,
@@ -693,6 +702,22 @@
 
                 isPastSlot(slot) {
                     return this.now >= new Date(slot.endDateTime);
+                },
+
+                isPastExpanded(slot) {
+                    return !!(this.isToday() && this.isPastSlot(slot) &&
+                        this.expandedPastIds[slot.id]);
+                },
+
+                togglePastSlot(slot) {
+                    if (!this.isToday() || !this.isPastSlot(slot)) return;
+                    const next = { ...this.expandedPastIds };
+                    if (next[slot.id]) {
+                        delete next[slot.id];
+                    } else {
+                        next[slot.id] = true;
+                    }
+                    this.expandedPastIds = next;
                 },
 
                 formatHourLabel(hour) {

@@ -11,6 +11,7 @@
     --surface: #ffffff;
     --surface-translucent: rgba(255, 255, 255, 0.86);
     --surface-2: #f8fafc;
+    --surface-dim: #edf1f6;
     --surface-hover: #f1f5f9;
     --surface-active: #eff6ff;
 
@@ -20,6 +21,7 @@
 
     --border: #e2e8f0;
     --border-strong: #cbd5e1;
+    --border-dim: #d7e0ea;
     --track: #e8eef7;
 
     --accent: #2563eb;
@@ -77,6 +79,7 @@
         --surface: #131a24;
         --surface-translucent: rgba(19, 26, 36, 0.86);
         --surface-2: #18212e;
+        --surface-dim: #0d131b;
         --surface-hover: #1e2938;
         --surface-active: #172a44;
 
@@ -86,6 +89,7 @@
 
         --border: #263244;
         --border-strong: #334155;
+        --border-dim: #1a2432;
         --track: #1f2a3a;
 
         --accent: #60a5fa;
