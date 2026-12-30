@@ -36,6 +36,12 @@
 }
 
 @media (min-width: 701px) {
+    .table-panel thead th:last-child,
+    .table-panel tbody td:last-child {
+        width: 1%;
+        white-space: nowrap;
+    }
+
     .table-panel tbody tr:last-child td:first-child {
         border-bottom-left-radius: calc(var(--radius-lg) - 1px);
     }
