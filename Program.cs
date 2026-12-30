@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -54,6 +55,8 @@ internal class Program
             ? $"oidc:{subject}"
             : $"oidc:{issuer}:{subject}";
     }
+
+    static double ToMinutes(double seconds) => Math.Round(seconds / 60.0, 1);
 
     public static void Main(string[] args)
     {
@@ -361,6 +364,165 @@ internal class Program
                 .ToListAsync();
 
             return Results.Ok(slots);
+        }).RequireAuthorization();
+
+        app.MapGet("/stats", async (ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var slots = await db.Slots
+                .AsNoTracking()
+                .Where(slot => slot.OwnerId == ownerId)
+                .ToListAsync();
+
+            var subjectSeconds = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            var subjectSlotCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var subjectDisplayNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var weekdaySeconds = new double[7];
+            var weekdaySlotCounts = new int[7];
+            var hourSeconds = new double[24];
+            var hourSlotCounts = new int[24];
+            var dayStats = new Dictionary<DateOnly, (double Seconds, int Slots)>();
+
+            var today = DateTime.Today;
+            double totalSeconds = 0;
+            double pauseSeconds = 0;
+            double todaySeconds = 0;
+            double longestSessionSeconds = 0;
+            var totalSlots = 0;
+            DateTime? firstStudy = null;
+            DateTime? lastStudy = null;
+
+            foreach (var slot in slots)
+            {
+                var start = slot.StartDateTime;
+                var end = slot.EndDateTime;
+                var duration = (end - start).TotalSeconds;
+                if (duration <= 0)
+                {
+                    continue;
+                }
+
+                if ((slot.Materia ?? string.Empty).Contains("pausa", StringComparison.OrdinalIgnoreCase))
+                {
+                    pauseSeconds += duration;
+                    continue;
+                }
+
+                var materia = (slot.Materia ?? string.Empty).Trim();
+                var subjectKey = materia.Length == 0 ? "Senza materia" : materia;
+                if (!subjectDisplayNames.ContainsKey(subjectKey))
+                {
+                    subjectDisplayNames[subjectKey] = subjectKey;
+                }
+
+                subjectSeconds[subjectKey] = subjectSeconds.GetValueOrDefault(subjectKey) + duration;
+                subjectSlotCounts[subjectKey] = subjectSlotCounts.GetValueOrDefault(subjectKey) + 1;
+
+                totalSlots++;
+                totalSeconds += duration;
+                longestSessionSeconds = Math.Max(longestSessionSeconds, duration);
+                if (firstStudy is null || start < firstStudy) firstStudy = start;
+                if (lastStudy is null || end > lastStudy) lastStudy = end;
+
+                var startDate = DateOnly.FromDateTime(start);
+                var startDayOfWeek = (int)start.DayOfWeek;
+                weekdaySlotCounts[startDayOfWeek]++;
+                hourSlotCounts[start.Hour]++;
+
+                var startDayEntry = dayStats.GetValueOrDefault(startDate);
+                dayStats[startDate] = (startDayEntry.Seconds, startDayEntry.Slots + 1);
+
+                // Distribute the slot's time across hour (and day) boundaries so
+                // charts reflect when the study actually happened.
+                var cursor = start;
+                while (cursor < end)
+                {
+                    var nextHour = cursor.Date.AddHours(cursor.Hour + 1);
+                    var next = end < nextHour ? end : nextHour;
+                    var segmentSeconds = (next - cursor).TotalSeconds;
+
+                    weekdaySeconds[(int)cursor.DayOfWeek] += segmentSeconds;
+                    hourSeconds[cursor.Hour] += segmentSeconds;
+
+                    var segmentDate = DateOnly.FromDateTime(cursor);
+                    var dayEntry = dayStats.GetValueOrDefault(segmentDate);
+                    dayStats[segmentDate] = (dayEntry.Seconds + segmentSeconds, dayEntry.Slots);
+
+                    if (cursor.Date == today)
+                    {
+                        todaySeconds += segmentSeconds;
+                    }
+
+                    cursor = next;
+                }
+            }
+
+            var subjects = subjectSeconds
+                .OrderByDescending(entry => entry.Value)
+                .Select(entry => new
+                {
+                    Materia = subjectDisplayNames[entry.Key],
+                    Minutes = ToMinutes(entry.Value),
+                    Slots = subjectSlotCounts[entry.Key],
+                    Percentage = totalSeconds > 0
+                        ? Math.Round(entry.Value / totalSeconds * 100, 1)
+                        : 0
+                })
+                .ToList();
+
+            var weekdays = Enumerable.Range(0, 7)
+                .Select(day => new
+                {
+                    DayOfWeek = day,
+                    Minutes = ToMinutes(weekdaySeconds[day]),
+                    Slots = weekdaySlotCounts[day]
+                })
+                .ToList();
+
+            var hours = Enumerable.Range(0, 24)
+                .Select(hour => new
+                {
+                    Hour = hour,
+                    Minutes = ToMinutes(hourSeconds[hour]),
+                    Slots = hourSlotCounts[hour]
+                })
+                .ToList();
+
+            var days = dayStats
+                .OrderBy(entry => entry.Key)
+                .Select(entry => new
+                {
+                    Date = entry.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Minutes = ToMinutes(entry.Value.Seconds),
+                    Slots = entry.Value.Slots
+                })
+                .ToList();
+
+            return Results.Ok(new
+            {
+                Summary = new
+                {
+                    TotalMinutes = ToMinutes(totalSeconds),
+                    TotalSlots = totalSlots,
+                    SubjectCount = subjectSeconds.Count,
+                    ActiveDays = dayStats.Count(entry => entry.Value.Seconds > 0),
+                    AverageSessionMinutes = totalSlots > 0 ? ToMinutes(totalSeconds / totalSlots) : 0,
+                    LongestSessionMinutes = ToMinutes(longestSessionSeconds),
+                    TodayMinutes = ToMinutes(todaySeconds),
+                    PausedMinutes = ToMinutes(pauseSeconds),
+                    FirstStudyDate = firstStudy?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    LastStudyDate = lastStudy?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                },
+                Subjects = subjects,
+                Weekdays = weekdays,
+                Hours = hours,
+                Days = days
+            });
         }).RequireAuthorization();
 
         app.MapPost("/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>

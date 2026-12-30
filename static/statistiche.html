@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Statistiche – Piano di studio</title>
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="statistiche.css" />
+    <script defer src="statistiche.js"></script>
+</head>
+
+<body>
+    <div class="page">
+        <nav class="navbar" id="navbar" hidden>
+            <span class="navbar-user">
+                <span class="avatar" aria-hidden="true">
+                    <span id="avatar-initial">?</span>
+                    <img id="avatar-image" alt="" hidden />
+                </span>
+                <span>
+                    Welcome, <strong id="user-name"></strong>
+                    <span id="user-local" hidden><small style="margin-left: .3rem">(local user)</small></span>
+                </span>
+            </span>
+
+            <form method="post" action="logout">
+                <button type="submit">
+                    Logout<span id="logout-oidc"> from Nextcloud</span>
+                </button>
+            </form>
+        </nav>
+
+        <header class="page-header">
+            <div>
+                <h1>Statistiche</h1>
+                <p class="page-subtitle">Il tuo riepilogo di studio: materie, giorni, orari e costanza.</p>
+            </div>
+            <a class="back-link" href="./">← Torna al piano di studio</a>
+        </header>
+
+        <div id="loading" class="state-card" role="status">Caricamento statistiche…</div>
+
+        <div id="error" class="state-card error" role="alert" hidden>
+            <div id="error-message">Impossibile caricare le statistiche.</div>
+            <button type="button" class="retry-btn" id="retry-btn">Riprova</button>
+        </div>
+
+        <div id="empty" class="state-card empty" hidden>
+            <h2>Ancora nessuno studio registrato</h2>
+            <p>Quando aggiungi degli slot al tuo piano di studio (esclusi quelli chiamati «Pausa»), qui vedrai le tue statistiche.</p>
+            <a href="edit">Vai alla modifica del piano</a>
+        </div>
+
+        <main id="dashboard" hidden>
+            <section class="summary-grid" id="summary-grid" aria-label="Riepilogo statistiche"></section>
+
+            <section class="charts-grid">
+                <article class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Tempo per materia</h2>
+                            <p class="card-sub">Ripartizione del tempo di studio</p>
+                        </div>
+                    </div>
+                    <div id="subjects-chart"></div>
+                </article>
+
+                <article class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Giorni della settimana</h2>
+                            <p class="card-sub">Quando studi di più durante la settimana</p>
+                        </div>
+                    </div>
+                    <div id="weekday-chart" class="weekday-chart"></div>
+                </article>
+
+                <article class="card card-wide">
+                    <div class="card-head">
+                        <div>
+                            <h2>Fasce orarie</h2>
+                            <p class="card-sub">Distribuzione del tempo di studio nell'arco della giornata</p>
+                        </div>
+                        <div class="card-meta" id="hours-meta"></div>
+                    </div>
+                    <div id="hour-chart" class="hour-chart"></div>
+                </article>
+
+                <article class="card card-wide">
+                    <div class="card-head">
+                        <div>
+                            <h2>Attività ultimi 30 giorni</h2>
+                            <p class="card-sub">Minuti di studio giorno per giorno</p>
+                        </div>
+                        <div class="card-meta" id="daily-meta"></div>
+                    </div>
+                    <div id="daily-chart" class="daily-chart"></div>
+                </article>
+
+                <article class="card card-wide">
+                    <div class="card-head">
+                        <div>
+                            <h2>Dettaglio materie</h2>
+                            <p class="card-sub">Tempo totale, sessioni e percentuale sul monte ore</p>
+                        </div>
+                    </div>
+                    <div id="subjects-table" class="table-wrap"></div>
+                </article>
+            </section>
+        </main>
+    </div>
+</body>
+
+</html>
