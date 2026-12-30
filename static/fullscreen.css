@@ -153,10 +153,14 @@ body.fs-body {
 .fs-cur-subject {
     font-size: 5.25em;
     font-weight: 800;
-    color: var(--subject-color);
+    color: #7cc4ff;
     letter-spacing: -0.02em;
     line-height: 1.08;
     overflow-wrap: anywhere;
+}
+
+.fs-cur-subject.subject-accent {
+    color: var(--subject-color);
 }
 
 .fs-cur-subject.fs-empty {
@@ -252,9 +256,13 @@ body.fs-body {
 .fs-next-subject {
     font-size: 2.75em;
     font-weight: 700;
-    color: var(--subject-color);
+    color: #f2f7ff;
     line-height: 1.15;
     overflow-wrap: anywhere;
+}
+
+.fs-next-subject.subject-accent {
+    color: var(--subject-color);
 }
 
 .fs-next-subject.fs-empty {
@@ -282,9 +290,13 @@ body.fs-body {
 .fs-after-subject {
     font-size: 1.9375em;
     font-weight: 600;
-    color: var(--subject-color);
+    color: #d8e3f2;
     line-height: 1.2;
     overflow-wrap: anywhere;
+}
+
+.fs-after-subject.subject-accent {
+    color: var(--subject-color);
 }
 
 .fs-after-topic {

@@ -168,9 +168,10 @@
                                 </td>
                                 <td data-label="Materia" class="materia-cell">
                                     <span class="subject-cell-inline"
-                                        :class="{ 'subject-accent': !!slot.materia }"
+                                        :class="{ 'subject-accent': !!slot.materia && !isPausaName(slot.materia) }"
                                         :style="`--subject-hue: ${subjectHue(slot.materia)}`">
-                                        <span class="subject-dot" aria-hidden="true" x-show="!!slot.materia"></span>
+                                        <span class="subject-dot" aria-hidden="true"
+                                            x-show="!!slot.materia && !isPausaName(slot.materia)"></span>
                                         <span class="subject-name" x-text="slot.materia || '—'"></span>
                                     </span>
                                 </td>
@@ -244,10 +245,11 @@
                     </datalist>
                     <div class="chip-row" x-show="existingMaterie().length > 0" aria-label="Materie già usate">
                         <template x-for="m in existingMaterie()" :key="m">
-                            <button type="button" class="chip subject-accent"
+                            <button type="button" class="chip"
+                                :class="{ 'subject-accent': !isPausaName(m) }"
                                 :style="`--subject-hue: ${subjectHue(m)}`"
                                 @click="draft.materia = m; clearError('materia')">
-                                <span class="subject-dot" aria-hidden="true"></span>
+                                <span class="subject-dot" aria-hidden="true" x-show="!isPausaName(m)"></span>
                                 <span x-text="m"></span>
                             </button>
                         </template>
@@ -486,6 +488,11 @@
                 return window.PianoStudio && window.PianoStudio.subjectHue
                     ? window.PianoStudio.subjectHue(name)
                     : 220;
+            },
+            isPausaName(name) {
+                return window.PianoStudio && window.PianoStudio.isPausa
+                    ? window.PianoStudio.isPausa(name)
+                    : String(name || "").toLowerCase().includes("pausa");
             },
 
             userInitial() {

@@ -11,7 +11,6 @@
         "ed. fisica": 112,
         "educazione fisica": 112,
         "biologia": 135,
-        "pausa": 152,
         "fisica": 180,
         "geografia": 202,
         "matematica": 221,
@@ -41,6 +40,10 @@
         return hash >>> 0;
     }
 
+    function isPausaSubject(name) {
+        return normalizeSubjectName(name).includes("pausa");
+    }
+
     function subjectHue(name) {
         const normalized = normalizeSubjectName(name);
         if (!normalized) return 220;
@@ -52,6 +55,7 @@
 
     window.PianoStudio = window.PianoStudio || {};
     window.PianoStudio.subjectHue = subjectHue;
+    window.PianoStudio.isPausa = isPausaSubject;
 
     function closeUserMenus(except) {
         document.querySelectorAll("details.user-menu[open]").forEach((menu) => {
