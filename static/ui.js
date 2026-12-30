@@ -1,25 +1,8 @@
 (() => {
     "use strict";
 
-    const COMMON_SUBJECT_HUES = {
-        "italiano": 0,
-        "latino": 12,
-        "storia": 24,
-        "filosofia": 45,
-        "religione": 60,
-        "greco": 95,
-        "ed. fisica": 112,
-        "educazione fisica": 112,
-        "biologia": 135,
-        "fisica": 180,
-        "geografia": 202,
-        "matematica": 221,
-        "informatica": 247,
-        "chimica": 270,
-        "storia dell'arte": 292,
-        "scienze": 315,
-        "inglese": 333,
-    };
+    const SUBJECT_HUE_STORAGE_KEY = "pianostudio.subjectHues.v1";
+    let subjectHueMap = {};
 
     function normalizeSubjectName(name) {
         return String(name || "")
@@ -31,27 +14,73 @@
             .replace(/\s+/g, " ");
     }
 
-    function hashString(value) {
-        let hash = 2166136261;
-        for (let i = 0; i < value.length; i++) {
-            hash ^= value.charCodeAt(i);
-            hash = Math.imul(hash, 16777619);
-        }
-        return hash >>> 0;
-    }
-
     function isPausaSubject(name) {
         return normalizeSubjectName(name).includes("pausa");
     }
 
+    function readStoredSubjectHues() {
+        try {
+            const raw = window.localStorage.getItem(SUBJECT_HUE_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    function storeSubjectHues() {
+        try {
+            window.localStorage.setItem(SUBJECT_HUE_STORAGE_KEY, JSON.stringify(subjectHueMap));
+        } catch (error) {
+            // Storage unavailable: keep the per-page mapping in memory.
+        }
+    }
+
+    function hueDistance(a, b) {
+        const diff = Math.abs(a - b) % 360;
+        return Math.min(diff, 360 - diff);
+    }
+
+    function pickDistinctHue(usedHues) {
+        if (usedHues.length === 0) return 210;
+        let bestHue = 210;
+        let bestScore = -1;
+        // Golden-angle stepping visits every integer hue on the wheel.
+        for (let i = 0; i < 360; i++) {
+            const hue = (210 + i * 137) % 360;
+            const score = Math.min(...usedHues.map((used) => hueDistance(hue, used)));
+            if (score > bestScore) {
+                bestScore = score;
+                bestHue = hue;
+            }
+        }
+        return bestHue;
+    }
+
     function subjectHue(name) {
         const normalized = normalizeSubjectName(name);
-        if (!normalized) return 220;
-        if (Object.prototype.hasOwnProperty.call(COMMON_SUBJECT_HUES, normalized)) {
-            return COMMON_SUBJECT_HUES[normalized];
+        if (!normalized) return 210;
+        if (isPausaSubject(name)) return 152;
+
+        const stored = readStoredSubjectHues();
+        Object.assign(subjectHueMap, stored);
+        if (Number.isFinite(subjectHueMap[normalized])) {
+            return subjectHueMap[normalized];
         }
-        return hashString(normalized) % 360;
+
+        const usedHues = Object.values(subjectHueMap).filter((hue) => Number.isFinite(hue));
+        const hue = pickDistinctHue(usedHues);
+        subjectHueMap[normalized] = hue;
+        storeSubjectHues();
+        return hue;
     }
+
+    subjectHueMap = readStoredSubjectHues();
+    window.addEventListener("storage", (event) => {
+        if (event.key === SUBJECT_HUE_STORAGE_KEY) {
+            subjectHueMap = readStoredSubjectHues();
+        }
+    });
 
     window.PianoStudio = window.PianoStudio || {};
     window.PianoStudio.subjectHue = subjectHue;

@@ -473,7 +473,6 @@ internal class Program
                 var startDate = DateOnly.FromDateTime(start);
                 var startDayOfWeek = (int)start.DayOfWeek;
                 weekdaySlotCounts[startDayOfWeek]++;
-                hourSlotCounts[start.Hour]++;
 
                 var startDayEntry = dayStats.GetValueOrDefault(startDate);
                 dayStats[startDate] = (startDayEntry.Seconds, startDayEntry.Slots + 1);
@@ -489,6 +488,7 @@ internal class Program
 
                     weekdaySeconds[(int)cursor.DayOfWeek] += segmentSeconds;
                     hourSeconds[cursor.Hour] += segmentSeconds;
+                    hourSlotCounts[cursor.Hour]++;
 
                     var segmentDate = DateOnly.FromDateTime(cursor);
                     var dayEntry = dayStats.GetValueOrDefault(segmentDate);
