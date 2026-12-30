@@ -192,3 +192,16 @@ a.button {
     background: var(--accent);
     color: var(--accent-contrast);
 }
+
+.icon {
+    width: 1.05em;
+    height: 1.05em;
+    flex-shrink: 0;
+    display: inline-block;
+}
+
+.status-with-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}

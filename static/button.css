@@ -41,3 +41,15 @@ input[type="button"]:disabled {
     cursor: not-allowed;
     transform: none;
 }
+
+.button-primary {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
+}
+
+.button-primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}

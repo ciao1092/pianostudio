@@ -57,9 +57,25 @@
 
             <div class="toolbar">
                 <div class="toolbar-group">
-                    <a href="./"><button type="button">← Torna indietro</button></a>
-                    <a href="statistiche"><button type="button">Statistiche</button></a>
-                    <button id="add-slot-btn" type="button" class="button-primary" @click="openAddModal()">+ Nuova riga</button>
+                    <a href="./">
+                        <button type="button">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                            Torna alla pagina iniziale
+                        </button>
+                    </a>
+                    <button id="add-slot-btn" type="button" class="button-primary" @click="openAddModal()">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Nuova riga
+                    </button>
                 </div>
                 <div class="toolbar-group">
                     <label class="check-label">
@@ -79,7 +95,16 @@
                     'is-error': saveStatus === 'error'
                 }">
                     <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
-                    <template x-if="saveStatus === 'saved' && lastSavedAt"><span x-text="`✓ Salvato alle ${savedAtText()}`"></span></template>
+                    <template x-if="saveStatus === 'saved' && lastSavedAt">
+                        <span class="status-with-icon">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span x-text="`Salvato alle ${savedAtText()}`"></span>
+                        </span>
+                    </template>
                     <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
                 </span>
             </div>
@@ -123,7 +148,14 @@
             <template x-if="slots.filter(s => !s.deleted).length === 0">
                 <div class="empty-state">
                     <p>Non ci sono ancora slot in programma.</p>
-                    <button type="button" class="button-primary" @click="openAddModal()">+ Aggiungi il primo slot</button>
+                    <button type="button" class="button-primary" @click="openAddModal()">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Aggiungi il primo slot
+                    </button>
                 </div>
             </template>
 

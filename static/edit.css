@@ -31,18 +31,6 @@
     display: inline-flex;
 }
 
-.button-primary {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-contrast);
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
-}
-
-.button-primary:hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
-}
-
 .button-primary:disabled {
     opacity: 0.6;
     cursor: wait;

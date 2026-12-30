@@ -16,6 +16,13 @@
     box-shadow: var(--shadow-lg);
 }
 
+.login-lead {
+    margin: 0 0 1rem;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -74,16 +81,47 @@
     font-size: 0.95rem;
 }
 
-.login-box button[type="submit"] {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-contrast);
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
+.pin-login {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
 }
 
-.login-box button[type="submit"]:hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
+.pin-login summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color var(--transition), color var(--transition);
+}
+
+.pin-login summary::-webkit-details-marker {
+    display: none;
+}
+
+.pin-login summary:hover {
+    background-color: var(--surface-hover);
+    color: var(--text);
+}
+
+.pin-login .chevron {
+    transition: transform var(--transition);
+}
+
+.pin-login[open] .chevron {
+    transform: rotate(180deg);
+}
+
+.pin-login-body {
+    padding: 1rem 0.25rem 0;
 }
 
 .error-message {

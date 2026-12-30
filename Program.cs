@@ -642,6 +642,28 @@ internal class Program
             return Results.File(filePath, "text/css");
         });
 
+        // login.css imports these shared stylesheets; the login page is
+        // anonymous, so they must be reachable before authentication.
+        app.MapGet("/theme.css", () =>
+        {
+            var filePath = Path.Combine(
+                app.Environment.ContentRootPath,
+                "static",
+                "theme.css");
+
+            return Results.File(filePath, "text/css");
+        });
+
+        app.MapGet("/button.css", () =>
+        {
+            var filePath = Path.Combine(
+                app.Environment.ContentRootPath,
+                "static",
+                "button.css");
+
+            return Results.File(filePath, "text/css");
+        });
+
         // // app.MapGet("/pianostudio/login", () =>
         // //     Results.Challenge(
         // //         new AuthenticationProperties

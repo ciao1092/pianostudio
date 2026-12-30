@@ -26,42 +26,63 @@
         </div>
 
         <div class="login-box">
-            <form @submit.prevent="login">
-                <div class="form-group">
-                    <label hidden for="username">Nome utente</label>
-                    <input hidden id="username" type="text" x-model="username" autocomplete="username" required disabled />
+            <p class="login-lead">Accedi con il tuo account Nextcloud.</p>
+
+            <div class="login-actions">
+                <button type="button" class="button-primary nextcloud-button"
+                    onclick="window.location.href = document.baseURI + 'login/nextcloud'">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                    </svg>
+                    Accedi con Nextcloud
+                </button>
+            </div>
+
+            <details class="pin-login">
+                <summary>
+                    <span>Accedi con PIN</span>
+                    <svg class="icon chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </summary>
+
+                <div class="pin-login-body">
+                    <form @submit.prevent="login">
+                        <div class="form-group">
+                            <label hidden for="username">Nome utente</label>
+                            <input hidden id="username" type="text" x-model="username" autocomplete="username" required disabled />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Inserisci il PIN</label>
+                            <!--input id="password" type="password" x-model="password" autocomplete="current-password" required /-->
+                            <!--input id="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" x-model="password" autocomplete="one-time-code" required /-->
+                            <input id="password" type="password" inputmode="numeric" maxlength="6" x-model="password" autocomplete="one-time-code" />
+                        </div>
+
+                        <div class="login-actions">
+                            <button type="submit" class="button-primary" :disabled="loading">
+                                <span x-show="!loading">Accedi con PIN</span>
+                                <span x-show="loading">Accesso in corso...</span>
+                            </button>
+                        </div>
+
+                        <template x-if="error">
+                            <div class="error-message" x-text="error"></div>
+                        </template>
+
+                        <template x-if="success">
+                            <div class="success-message">
+                                Accesso effettuato. Reindirizzamento...
+                            </div>
+                        </template>
+                    </form>
                 </div>
-
-                <div class="form-group">
-                    <label for="password">Inserisci il PIN</label>
-                    <!--input id="password" type="password" x-model="password" autocomplete="current-password" required /-->
-                    <!--input id="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" x-model="password" autocomplete="one-time-code" required /-->
-                    <input id="password" type="password" inputmode="numeric" maxlength="6" x-model="password" autocomplete="one-time-code" />
-                </div>
-
-                <div class="login-actions">
-                    <button type="submit" :disabled="loading">
-                        <span x-show="!loading">Accedi</span>
-                        <span x-show="loading">Accesso in corso...</span>
-                    </button>
-                </div>
-
-                <div class="login-actions">
-                    <button type="button" onclick="window.location.href = document.baseURI + 'login/nextcloud'">
-                        Accedi con Nextcloud
-                    </button>
-                </div>
-
-                <template x-if="error">
-                    <div class="error-message" x-text="error"></div>
-                </template>
-
-                <template x-if="success">
-                    <div class="success-message">
-                        Accesso effettuato. Reindirizzamento...
-                    </div>
-                </template>
-            </form>
+            </details>
         </div>
     </div>
 
