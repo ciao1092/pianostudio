@@ -350,8 +350,6 @@
     background: var(--current-bg);
     border-color: var(--current-border);
     box-shadow: 0 0 0 3px var(--current-ring), var(--shadow-md);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
 }
 
 .slot-box.next {
@@ -392,8 +390,6 @@
     background: var(--pause-bg);
     border-color: var(--pause-border);
     box-shadow: 0 0 0 3px var(--pause-ring), var(--shadow-md);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
 }
 
 .slot-label {
