@@ -86,6 +86,65 @@
     window.PianoStudio.subjectHue = subjectHue;
     window.PianoStudio.isPausa = isPausaSubject;
 
+    const STATISTICHE_HINT_STORAGE_KEY = "seen_statistiche_hint_v1";
+    let dismissStatisticheHint = null;
+
+    function hasSeenStatisticheHint() {
+        try {
+            return window.localStorage.getItem(STATISTICHE_HINT_STORAGE_KEY) === "true";
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function markStatisticheHintSeen() {
+        try {
+            window.localStorage.setItem(STATISTICHE_HINT_STORAGE_KEY, "true");
+        } catch (error) {
+            // Storage unavailable: the hint is still hidden for this page view.
+        }
+    }
+
+    function initStatisticheHint() {
+        if (hasSeenStatisticheHint()) return;
+
+        const menu = document.querySelector("details.user-menu");
+        const host = menu ? menu.parentElement : null;
+        if (!menu || !host) return;
+
+        const hint = document.createElement("div");
+        hint.className = "stats-discovery-hint";
+        hint.setAttribute("role", "status");
+        hint.innerHTML = `
+            <span class="stats-hint-caret" aria-hidden="true"></span>
+            <div class="stats-hint-head">
+                <span class="stats-hint-dot" aria-hidden="true"></span>
+                <strong class="stats-hint-title">Novità: Statistiche</strong>
+                <button type="button" class="stats-hint-close" aria-label="Chiudi suggerimento">×</button>
+            </div>
+            <p class="stats-hint-body">Trovi le nuove statistiche di studio nel menu del tuo profilo.</p>
+            <div class="stats-hint-actions">
+                <button type="button" class="stats-hint-dismiss">Ho capito</button>
+            </div>
+        `;
+        host.appendChild(hint);
+        menu.classList.add("has-discovery-dot");
+
+        function dismiss() {
+            markStatisticheHintSeen();
+            menu.classList.remove("has-discovery-dot");
+            if (hint.parentNode) hint.parentNode.removeChild(hint);
+            dismissStatisticheHint = null;
+        }
+
+        dismissStatisticheHint = dismiss;
+        hint.querySelector(".stats-hint-close").addEventListener("click", dismiss);
+        hint.querySelector(".stats-hint-dismiss").addEventListener("click", dismiss);
+        menu.addEventListener("toggle", () => {
+            if (menu.open) dismiss();
+        });
+    }
+
     function closeUserMenus(except) {
         document.querySelectorAll("details.user-menu[open]").forEach((menu) => {
             if (menu !== except) {
@@ -97,14 +156,28 @@
     document.addEventListener("click", (event) => {
         const openMenu = event.target.closest("details.user-menu");
         closeUserMenus(openMenu);
+        if (event.target.closest('.user-menu a[href="statistiche"]') &&
+            typeof dismissStatisticheHint === "function") {
+            dismissStatisticheHint();
+        }
     });
 
     document.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;
+        if (typeof dismissStatisticheHint === "function") {
+            dismissStatisticheHint();
+        }
         const openMenu = document.querySelector("details.user-menu[open]");
-        if (!openMenu) return;
-        openMenu.removeAttribute("open");
-        const summary = openMenu.querySelector("summary");
-        if (summary) summary.focus();
+        if (openMenu) {
+            openMenu.removeAttribute("open");
+            const summary = openMenu.querySelector("summary");
+            if (summary) summary.focus();
+        }
     });
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initStatisticheHint);
+    } else {
+        initStatisticheHint();
+    }
 })();
