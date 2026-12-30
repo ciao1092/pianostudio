@@ -24,6 +24,9 @@
 
     let currentRange = null;
     let loadSequence = 0;
+    let currentStats = null;
+    let exportBusy = false;
+    let exportStatusTimer = null;
 
     function startOfDay(date) {
         const d = new Date(date);
@@ -73,22 +76,19 @@
         });
     }
 
+    function rangeSummaryText(range) {
+        if (!range) return "";
+        if (range.preset === "all") return "Tutto lo storico";
+        if (range.preset === "today") {
+            return `Oggi, ${formatRangeDate(range.from)}`;
+        }
+        return `Dal ${formatRangeDate(range.from)} al ${formatRangeDate(range.to)}`;
+    }
+
     function updateRangeSummary(range) {
         const el = $("range-summary");
         el.classList.remove("is-error");
-        if (!range) {
-            el.textContent = "";
-            return;
-        }
-        if (range.preset === "all") {
-            el.textContent = "Tutto lo storico";
-            return;
-        }
-        if (range.preset === "today") {
-            el.textContent = `Oggi, ${formatRangeDate(range.from)}`;
-            return;
-        }
-        el.textContent = `Dal ${formatRangeDate(range.from)} al ${formatRangeDate(range.to)}`;
+        el.textContent = rangeSummaryText(range);
     }
 
     function showRangeError(message) {
@@ -183,11 +183,11 @@
         }
     }
 
-    function renderSummary(stats) {
-        const s = stats.summary;
+    function summaryCardsFor(stats) {
+        const s = stats.summary || {};
         const topSubject = stats.subjects && stats.subjects.length > 0 ? stats.subjects[0] : null;
 
-        const cards = [
+        return [
             {
                 label: "Tempo totale",
                 value: formatDuration(s.totalMinutes),
@@ -217,6 +217,10 @@
                     : "Nessuna attività",
             },
         ];
+    }
+
+    function renderSummary(stats) {
+        const cards = summaryCardsFor(stats);
 
         $("summary-grid").innerHTML = cards
             .map(
@@ -585,9 +589,438 @@
             </table>`;
     }
 
+    function setExportStatus(message, isError = false) {
+        const el = $("export-status");
+        if (!el) return;
+        el.textContent = message || "";
+        el.classList.toggle("is-error", !!isError);
+        clearTimeout(exportStatusTimer);
+        if (message) {
+            exportStatusTimer = setTimeout(() => {
+                el.textContent = "";
+                el.classList.remove("is-error");
+            }, 3500);
+        }
+    }
+
+    function updateExportButton() {
+        const button = $("export-image-btn");
+        if (!button) return;
+        button.disabled = exportBusy || !currentStats;
+    }
+
+    function canvasTheme() {
+        const styles = getComputedStyle(document.documentElement);
+        const bodyStyles = getComputedStyle(document.body);
+        const read = (name, fallback) => (styles.getPropertyValue(name) || "").trim() || fallback;
+        return {
+            bg: read("--bg", "#f8f9fa"),
+            surface: read("--surface", "#ffffff"),
+            surface2: read("--surface-2", "#f5f5f5"),
+            text: read("--text", "#212529"),
+            textSecondary: read("--text-secondary", "#495057"),
+            textMuted: read("--text-muted", "#6c757d"),
+            border: read("--border", "#dee2e6"),
+            track: read("--track", "#e9ecef"),
+            accent: read("--accent", "#0d6efd"),
+            fontFamily: bodyStyles.fontFamily || "system-ui, sans-serif",
+            subjectSaturation: read("--subject-saturation", "65%"),
+            subjectLightness: read("--subject-lightness", "45%"),
+        };
+    }
+
+    function drawRoundedRect(ctx, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + width - r, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+        ctx.lineTo(x + width, y + height - r);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        ctx.lineTo(x + r, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    function setCanvasFont(ctx, theme, weight, size) {
+        ctx.font = `${weight} ${size}px ${theme.fontFamily}`;
+    }
+
+    function truncateCanvasText(ctx, text, maxWidth) {
+        const value = String(text ?? "");
+        if (ctx.measureText(value).width <= maxWidth) return value;
+        let low = 0;
+        let high = value.length;
+        while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            const candidate = value.slice(0, mid).trimEnd() + "…";
+            if (ctx.measureText(candidate).width <= maxWidth) low = mid;
+            else high = mid - 1;
+        }
+        return value.slice(0, low).trimEnd() + "…";
+    }
+
+    function drawCanvasCard(ctx, theme, x, y, width, height, radius) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.12)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = theme.surface;
+        drawRoundedRect(ctx, x, y, width, height, radius);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(ctx, x + 0.75, y + 0.75, width - 1.5, height - 1.5, radius);
+        ctx.stroke();
+    }
+
+    function subjectCanvasColor(name, theme) {
+        const hue = subjectHue(name);
+        return `hsl(${hue}, ${theme.subjectSaturation}, ${theme.subjectLightness})`;
+    }
+
+    function buildStatsImageCanvas(stats) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext("2d");
+        const theme = canvasTheme();
+        const W = canvas.width;
+        const H = canvas.height;
+        const margin = 60;
+        const contentW = W - margin * 2;
+        const s = stats.summary || {};
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Header
+        ctx.fillStyle = theme.accent;
+        drawRoundedRect(ctx, margin, 68, 44, 6, 3);
+        ctx.fill();
+        setCanvasFont(ctx, theme, 700, 21);
+        ctx.fillStyle = theme.accent;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText("PIANO DI STUDIO", margin, 104);
+        setCanvasFont(ctx, theme, 800, 66);
+        ctx.fillStyle = theme.text;
+        ctx.fillText("Statistiche", margin, 174);
+        setCanvasFont(ctx, theme, 500, 26);
+        ctx.fillStyle = theme.textMuted;
+        ctx.fillText(
+            truncateCanvasText(ctx, rangeSummaryText(currentRange), contentW),
+            margin,
+            216
+        );
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(margin, 242);
+        ctx.lineTo(W - margin, 242);
+        ctx.stroke();
+
+        // Summary cards
+        const cards = summaryCardsFor(stats);
+        const gridY = 278;
+        const cardGap = 22;
+        const summaryCardW = (contentW - cardGap) / 2;
+        const summaryCardH = 166;
+        cards.forEach((card, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+            const x = margin + col * (summaryCardW + cardGap);
+            const y = gridY + row * (summaryCardH + cardGap);
+            drawCanvasCard(ctx, theme, x, y, summaryCardW, summaryCardH, 22);
+
+            setCanvasFont(ctx, theme, 700, 20);
+            ctx.fillStyle = theme.textMuted;
+            ctx.textAlign = "left";
+            ctx.fillText(card.label.toUpperCase(), x + 28, y + 42);
+
+            setCanvasFont(ctx, theme, 800, 54);
+            ctx.fillStyle = theme.accent;
+            ctx.fillText(truncateCanvasText(ctx, card.value, summaryCardW - 56), x + 28, y + 102);
+
+            setCanvasFont(ctx, theme, 500, 21);
+            ctx.fillStyle = theme.textMuted;
+            ctx.fillText(truncateCanvasText(ctx, card.hint, summaryCardW - 56), x + 28, y + 140);
+        });
+
+        // Subject breakdown
+        const subjectCardY = 664;
+        const subjectCardH = 628;
+        drawCanvasCard(ctx, theme, margin, subjectCardY, contentW, subjectCardH, 24);
+        setCanvasFont(ctx, theme, 700, 34);
+        ctx.fillStyle = theme.text;
+        ctx.textAlign = "left";
+        ctx.fillText("Tempo per materia", margin + 40, subjectCardY + 58);
+        setCanvasFont(ctx, theme, 500, 22);
+        ctx.fillStyle = theme.textMuted;
+        ctx.fillText("Ripartizione del tempo di studio", margin + 40, subjectCardY + 94);
+
+        const subjects = (stats.subjects || []).filter((subject) => Number(subject.minutes) > 0);
+        const totalMinutes = Number(s.totalMinutes) || 0;
+        let legendSubjects = subjects.map((subject) => ({
+            materia: subject.materia,
+            minutes: Number(subject.minutes) || 0,
+            percentage: Number(subject.percentage) || 0,
+            aggregate: false,
+        }));
+        if (legendSubjects.length > 6) {
+            const top = legendSubjects.slice(0, 5);
+            const rest = legendSubjects.slice(5);
+            const restMinutes = rest.reduce((sum, subject) => sum + subject.minutes, 0);
+            top.push({
+                materia: "Altri",
+                minutes: restMinutes,
+                percentage: totalMinutes > 0 ? (restMinutes / totalMinutes) * 100 : 0,
+                aggregate: true,
+            });
+            legendSubjects = top;
+        }
+
+        const donutCx = margin + 210;
+        const donutCy = subjectCardY + 350;
+        const donutR = 132;
+        ctx.beginPath();
+        ctx.arc(donutCx, donutCy, donutR, 0, Math.PI * 2);
+        ctx.strokeStyle = theme.track;
+        ctx.lineWidth = 54;
+        ctx.stroke();
+
+        if (legendSubjects.length > 0 && totalMinutes > 0) {
+            let angle = -Math.PI / 2;
+            legendSubjects.forEach((subject) => {
+                const fraction = Math.max(0, subject.minutes / totalMinutes);
+                const span = fraction * Math.PI * 2;
+                if (span <= 0) return;
+                const gap = legendSubjects.length > 1 ? Math.min(0.018, span * 0.1) : 0;
+                ctx.beginPath();
+                ctx.arc(donutCx, donutCy, donutR, angle + gap / 2, angle + span - gap / 2);
+                ctx.strokeStyle = subject.aggregate
+                    ? theme.textMuted
+                    : subjectCanvasColor(subject.materia, theme);
+                ctx.lineWidth = 54;
+                ctx.stroke();
+                angle += span;
+            });
+        }
+
+        setCanvasFont(ctx, theme, 800, 52);
+        ctx.fillStyle = theme.text;
+        ctx.textAlign = "center";
+        ctx.fillText(formatDuration(s.totalMinutes), donutCx, donutCy + 8);
+        setCanvasFont(ctx, theme, 700, 19);
+        ctx.fillStyle = theme.textMuted;
+        ctx.fillText("TOTALE", donutCx, donutCy + 42);
+
+        const legendX = margin + 430;
+        const legendW = margin + contentW - 40 - legendX;
+        const legendStartY = subjectCardY + 146;
+        const legendRowH = 72;
+        if (legendSubjects.length === 0) {
+            setCanvasFont(ctx, theme, 500, 24);
+            ctx.fillStyle = theme.textMuted;
+            ctx.textAlign = "left";
+            ctx.fillText("Nessun dato per materia.", legendX, legendStartY + 20);
+        } else {
+            legendSubjects.forEach((subject, index) => {
+                const y = legendStartY + index * legendRowH;
+                ctx.fillStyle = subject.aggregate
+                    ? theme.textMuted
+                    : subjectCanvasColor(subject.materia, theme);
+                ctx.beginPath();
+                ctx.arc(legendX + 8, y + 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                setCanvasFont(ctx, theme, 600, 26);
+                ctx.fillStyle = theme.text;
+                ctx.textAlign = "left";
+                ctx.fillText(
+                    truncateCanvasText(ctx, subject.materia, legendW - 28),
+                    legendX + 28,
+                    y + 26
+                );
+                setCanvasFont(ctx, theme, 500, 21);
+                ctx.fillStyle = theme.textMuted;
+                ctx.fillText(
+                    `${formatDuration(subject.minutes)} · ${formatPercent(subject.percentage)}`,
+                    legendX + 28,
+                    y + 56
+                );
+            });
+        }
+
+        // Weekday chart
+        const weekCardY = 1316;
+        const weekCardH = 416;
+        drawCanvasCard(ctx, theme, margin, weekCardY, contentW, weekCardH, 24);
+        const byDay = new Map((stats.weekdays || []).map((day) => [Number(day.dayOfWeek), day]));
+        const dayEntries = WEEKDAYS.map((weekday) => {
+            const item = byDay.get(weekday.day) || { minutes: 0 };
+            return { ...weekday, minutes: Number(item.minutes) || 0 };
+        });
+        const maxDay = Math.max(...dayEntries.map((entry) => entry.minutes), 0);
+
+        setCanvasFont(ctx, theme, 700, 34);
+        ctx.fillStyle = theme.text;
+        ctx.textAlign = "left";
+        ctx.fillText("Giorni della settimana", margin + 40, weekCardY + 58);
+        setCanvasFont(ctx, theme, 500, 22);
+        ctx.fillStyle = theme.textMuted;
+        ctx.fillText("Quando studi di più durante la settimana", margin + 40, weekCardY + 94);
+
+        if (maxDay > 0) {
+            const best = dayEntries.reduce((a, b) => (b.minutes > a.minutes ? b : a), dayEntries[0]);
+            setCanvasFont(ctx, theme, 500, 21);
+            ctx.fillStyle = theme.textMuted;
+            ctx.textAlign = "right";
+            ctx.fillText(`Giorno top: ${best.long}`, W - margin - 40, weekCardY + 58);
+        }
+
+        const chartX = margin + 44;
+        const chartW = contentW - 88;
+        const barGap = 16;
+        const barW = (chartW - barGap * 6) / 7;
+        const chartTop = weekCardY + 148;
+        const chartBottom = weekCardY + 326;
+        const chartH = chartBottom - chartTop;
+        dayEntries.forEach((entry, index) => {
+            const x = chartX + index * (barW + barGap);
+            ctx.fillStyle = theme.track;
+            drawRoundedRect(ctx, x, chartTop, barW, chartH, 12);
+            ctx.fill();
+
+            if (entry.minutes > 0 && maxDay > 0) {
+                const barH = Math.max(10, (entry.minutes / maxDay) * chartH);
+                const barY = chartBottom - barH;
+                ctx.fillStyle = theme.accent;
+                drawRoundedRect(ctx, x, barY, barW, barH, 10);
+                ctx.fill();
+
+                setCanvasFont(ctx, theme, 600, 18);
+                ctx.fillStyle = theme.textSecondary;
+                ctx.textAlign = "center";
+                ctx.fillText(formatShortDuration(entry.minutes), x + barW / 2, barY - 10);
+            }
+
+            setCanvasFont(ctx, theme, 600, 22);
+            ctx.fillStyle = entry.minutes > 0 ? theme.textSecondary : theme.textMuted;
+            ctx.textAlign = "center";
+            ctx.fillText(entry.short, x + barW / 2, chartBottom + 34);
+        });
+
+        // Footer
+        const now = new Date();
+        const generatedAt = `${now.toLocaleDateString("it-IT", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+        })} alle ${now.toLocaleTimeString("it-IT", {
+            hour: "2-digit",
+            minute: "2-digit",
+        })}`;
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(margin, 1768);
+        ctx.lineTo(W - margin, 1768);
+        ctx.stroke();
+        setCanvasFont(ctx, theme, 500, 20);
+        ctx.fillStyle = theme.textMuted;
+        ctx.textAlign = "left";
+        ctx.fillText(`Generato il ${generatedAt}`, margin, 1814);
+        setCanvasFont(ctx, theme, 700, 22);
+        ctx.fillStyle = theme.accent;
+        ctx.textAlign = "right";
+        ctx.fillText("Piano di studio", W - margin, 1814);
+
+        return canvas;
+    }
+
+    function buildStatsImageBlob(stats) {
+        return new Promise((resolve, reject) => {
+            const canvas = buildStatsImageCanvas(stats);
+            if (!canvas || typeof canvas.toBlob !== "function") {
+                reject(new Error("Canvas non disponibile"));
+                return;
+            }
+            canvas.toBlob((blob) => {
+                if (blob) resolve(blob);
+                else reject(new Error("Impossibile creare l'immagine"));
+            }, "image/png");
+        });
+    }
+
+    function triggerImageDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    async function shareStatsImage() {
+        if (!currentStats || exportBusy) return;
+        exportBusy = true;
+        updateExportButton();
+        setExportStatus("Preparazione immagine…");
+
+        try {
+            const blob = await buildStatsImageBlob(currentStats);
+            const filename = `piano-di-studio-statistiche-${dateKey(new Date())}.png`;
+            let shared = false;
+
+            if (navigator.share && navigator.canShare) {
+                let file;
+                try {
+                    file = new File([blob], filename, { type: "image/png" });
+                } catch (error) {
+                    file = null;
+                }
+                if (file && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: "Statistiche – Piano di studio",
+                            text: "Le mie statistiche di studio",
+                        });
+                        shared = true;
+                    } catch (error) {
+                        if (error && error.name === "AbortError") {
+                            setExportStatus("");
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (!shared) {
+                triggerImageDownload(blob, filename);
+            }
+            setExportStatus(shared ? "Immagine condivisa." : "Immagine salvata.");
+        } catch (error) {
+            console.error(error);
+            setExportStatus("Impossibile creare l'immagine. Riprova.", true);
+        } finally {
+            exportBusy = false;
+            updateExportButton();
+        }
+    }
+
     function renderStats(stats) {
         const summary = stats.summary || {};
         if ((Number(summary.totalMinutes) || 0) <= 0 && (Number(summary.totalSlots) || 0) === 0) {
+            currentStats = null;
+            updateExportButton();
             const isAll = !currentRange || currentRange.preset === "all";
             $("empty-title").textContent = isAll
                 ? "Ancora nessuno studio registrato"
@@ -600,6 +1033,8 @@
             return;
         }
 
+        currentStats = stats;
+        updateExportButton();
         $("empty").hidden = true;
         $("dashboard").hidden = false;
 
@@ -629,6 +1064,8 @@
     }
 
     function showError(message) {
+        currentStats = null;
+        updateExportButton();
         $("loading").hidden = true;
         $("dashboard").hidden = true;
         $("empty").hidden = true;
@@ -667,6 +1104,9 @@
 
     async function load() {
         const sequence = ++loadSequence;
+        currentStats = null;
+        updateExportButton();
+        setExportStatus("");
         $("error").hidden = true;
         $("empty").hidden = true;
         $("dashboard").hidden = true;
@@ -772,6 +1212,7 @@
             }
         });
 
+        $("export-image-btn").addEventListener("click", shareStatsImage);
         $("retry-btn").addEventListener("click", () => load());
         load();
     });

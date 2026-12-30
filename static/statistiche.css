@@ -108,8 +108,17 @@
     font-size: 0.9rem;
 }
 
-.range-summary {
+.range-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem 0.75rem;
     margin-left: auto;
+}
+
+.range-summary {
+    margin-left: 0;
     align-self: center;
     color: var(--text-muted);
     font-size: 0.86rem;
@@ -118,6 +127,30 @@
 .range-summary.is-error {
     color: var(--danger);
     font-weight: 600;
+}
+
+.export-image-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: var(--control-height);
+    padding: 0 0.9rem;
+    white-space: nowrap;
+}
+
+.export-image-btn .icon {
+    width: 1em;
+    height: 1em;
+}
+
+.export-status {
+    min-height: 1.2em;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.export-status.is-error {
+    color: var(--danger);
 }
 
 /* ---------- States ---------- */
@@ -642,6 +675,14 @@
     color: var(--text-muted);
     font-size: 0.9em;
     text-align: center;
+}
+
+@media (max-width: 600px) {
+    .range-filter-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: space-between;
+    }
 }
 
 @media (max-width: 860px) {
