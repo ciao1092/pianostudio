@@ -119,7 +119,7 @@
                     </svg>
                 </button>
                 <input type="date" id="selectedDate" class="date-picker-native" x-ref="dateInput"
-                    x-model="selectedDate" @change="pastExpanded = false; filterSlots()" aria-hidden="true" tabindex="-1" />
+                    x-model="selectedDate" @change="applyDefaultShowPast(); filterSlots()" aria-hidden="true" tabindex="-1" />
             </div>
 
             <div class="page-toolbar-right">
@@ -552,8 +552,11 @@
                 },
 
                 applyDefaultShowPast() {
-                    // If every slot scheduled for today has already ended,
-                    // expand the past section by default instead of hiding them all.
+                    // If the selected day is today and every slot has already
+                    // ended, expand the past section by default.
+                    this.pastExpanded = false;
+                    if (!this.isToday()) return;
+
                     const now = new Date();
                     const todaysSlots = this.schedule.filter((slot) =>
                         !slot.deleted && this.sameLocalDay(new Date(slot.startDateTime), now));
@@ -1182,7 +1185,7 @@
                     const month = String(date.getMonth() + 1).padStart(2, "0");
                     const day = String(date.getDate()).padStart(2, "0");
                     this.selectedDate = `${year}-${month}-${day}`;
-                    this.pastExpanded = false;
+                    this.applyDefaultShowPast();
                     this.filterSlots();
                 },
 
