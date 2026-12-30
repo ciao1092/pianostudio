@@ -357,7 +357,24 @@
                         <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 120 }"
                             @click="applyDuration(120)">2 ore</button>
                     </div>
-                    <p class="field-hint" x-show="draftDurationText()" x-text="draftDurationText()"></p>
+                    <div class="duration-current-row" x-show="draftDurationMinutes() !== null">
+                        <label for="draft-duration">Durata attuale:</label>
+                        <input id="draft-duration" type="text" class="duration-inline-input"
+                            x-model="durationInput"
+                            placeholder="es. 1h 30m"
+                            autocomplete="off"
+                            spellcheck="false"
+                            title="Usa h per le ore e m per i minuti (es. 1h 30m)"
+                            aria-label="Durata attuale; usa h per le ore e m per i minuti"
+                            :aria-invalid="durationInputInvalid ? 'true' : 'false'"
+                            @input="onDurationInput($event)"
+                            @blur="normalizeDurationInput()"
+                            @keydown.enter.prevent="normalizeDurationInput()" />
+                        <span class="duration-format-hint">h = ore, m = minuti</span>
+                    </div>
+                    <p class="field-error" x-show="durationInputInvalid">
+                        Formato durata non valido. Usa h e m, ad esempio 1h 30m.
+                    </p>
                 </div>
 
                 <div class="modal-actions">
@@ -389,6 +406,8 @@
             errors: {},
             modalError: "",
             durationPreset: null,
+            durationInput: "",
+            durationInputInvalid: false,
             saving: false,
 
             saveStatus: "idle", // idle | saving | saved | error
@@ -636,6 +655,7 @@
                 this.setDraftDateTime("start", start);
                 this.setDraftDateTime("end", end);
                 this.durationPreset = minutes;
+                this.syncDurationInput();
             },
             openAddModal() {
                 this.editingId = null;
@@ -655,6 +675,7 @@
                     (new Date(slot.endDateTime) - new Date(slot.startDateTime)) / 60000,
                 );
                 this.durationPreset = [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
+                this.syncDurationInput();
                 this.openModal();
             },
             openModal() {
@@ -700,8 +721,78 @@
                 const end = new Date(start.getTime() + minutes * 60000);
                 this.setDraftDateTime("end", end);
                 this.durationPreset = minutes;
+                this.syncDurationInput();
                 this.clearError("start");
                 this.clearError("end");
+            },
+            parseDurationInput(value) {
+                let text = String(value || "").trim().toLowerCase().replace(/,/g, ".");
+                if (!text) return null;
+                text = text
+                    .replace(/\b(ore|ora)\b/g, "h")
+                    .replace(/\b(minuti|minuto|min)\b/g, "m")
+                    .replace(/\s+/g, " ")
+                    .trim();
+
+                const hoursAndMinutes = /^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+)\s*m?)?$/.exec(text);
+                if (hoursAndMinutes) {
+                    const hours = parseFloat(hoursAndMinutes[1]);
+                    const minutes = hoursAndMinutes[2] ? parseInt(hoursAndMinutes[2], 10) : 0;
+                    const total = Math.round(hours * 60 + minutes);
+                    return Number.isFinite(total) && total > 0 ? total : null;
+                }
+
+                const minutesOnly = /^(\d+)\s*m$/.exec(text);
+                if (minutesOnly) {
+                    const total = parseInt(minutesOnly[1], 10);
+                    return total > 0 ? total : null;
+                }
+
+                return null;
+            },
+            formatDurationInput(minutes) {
+                const total = Math.max(0, Math.round(minutes));
+                const hours = Math.floor(total / 60);
+                const mins = total % 60;
+                const parts = [];
+                if (hours > 0) parts.push(`${hours}h`);
+                if (mins > 0 || hours === 0) parts.push(`${mins}m`);
+                return parts.join(" ");
+            },
+            draftDurationMinutes() {
+                const start = this.getDraftDateTime("start");
+                const end = this.getDraftDateTime("end");
+                if (!start || !end || end <= start) return null;
+                return Math.round((end - start) / 60000);
+            },
+            syncDurationInput() {
+                const minutes = this.draftDurationMinutes();
+                if (minutes === null) return;
+                this.durationInput = this.formatDurationInput(minutes);
+                this.durationInputInvalid = false;
+            },
+            onDurationInput(event) {
+                if (event?.target) this.durationInput = event.target.value;
+                const minutes = this.parseDurationInput(this.durationInput);
+                if (minutes === null) {
+                    this.durationInputInvalid = true;
+                    return;
+                }
+                this.durationInputInvalid = false;
+                let start = this.getDraftDateTime("start");
+                if (!start) {
+                    start = this.defaultStartDate();
+                    this.setDraftDateTime("start", start);
+                }
+                const end = new Date(start.getTime() + minutes * 60000);
+                this.setDraftDateTime("end", end);
+                this.durationPreset = [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
+                this.clearError("start");
+                this.clearError("end");
+            },
+            normalizeDurationInput() {
+                this.durationInputInvalid = false;
+                this.syncDurationInput();
             },
             // Called on every keystroke in the ISO date/time text fields.
             // The changed part is read from the event because x-model may
@@ -724,15 +815,20 @@
                 if (which === "end") {
                     // The end was typed/set by hand: no longer tied to a preset
                     this.durationPreset = null;
+                    this.syncDurationInput();
                     return;
                 }
 
                 // Keep the chosen preset duration when the start moves
-                if (!this.durationPreset) return;
+                if (!this.durationPreset) {
+                    this.syncDurationInput();
+                    return;
+                }
                 const start = this.getDraftDateTime("start", event?.target ? { part, value: this.draft[`${which}${part === "date" ? "Date" : "Time"}`] } : null);
                 if (!start) return;
                 const end = new Date(start.getTime() + this.durationPreset * 60000);
                 this.setDraftDateTime("end", end);
+                this.syncDurationInput();
             },
             openNativePicker(which) {
                 const picker = document.getElementById(`draft-${which}-picker`);
@@ -759,11 +855,9 @@
                 this.onDraftPartInput(which);
             },
             draftDurationText() {
-                const start = this.getDraftDateTime("start");
-                const end = this.getDraftDateTime("end");
-                if (!start || !end || end <= start) return "";
-                const minutes = Math.round((end - start) / 60000);
-                return `Durata attuale: ${this.formatDurationMinutes(minutes)}`;
+                const minutes = this.draftDurationMinutes();
+                if (minutes === null) return "";
+                return `Durata attuale: ${this.formatDurationInput(minutes)}`;
             },
             draftOverlapWarning() {
                 const start = this.getDraftDateTime("start");

@@ -204,6 +204,53 @@
     color: var(--subject-color, inherit);
 }
 
+.duration-current-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.duration-current-row label {
+    color: var(--text-muted);
+}
+
+.duration-inline-input {
+    width: 5.5rem;
+    height: var(--control-height);
+    padding: 0 0.55rem;
+    font-family: inherit;
+    font-size: 0.86rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    line-height: 1.25;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.duration-inline-input::placeholder {
+    color: var(--text-muted);
+}
+
+.duration-inline-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.duration-inline-input[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+.duration-format-hint {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
 .chip .subject-dot {
     width: 0.55rem;
     height: 0.55rem;
