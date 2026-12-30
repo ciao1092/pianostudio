@@ -26,11 +26,24 @@
     border-bottom: 1px solid var(--border);
 }
 
+.toolbar-filters {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
 .toolbar .search-input {
     flex: 1 1 220px;
     width: auto;
     max-width: 340px;
     min-width: 0;
+}
+
+.toggle-ended {
+    white-space: nowrap;
 }
 
 .button-primary:disabled {
@@ -414,6 +427,10 @@ tbody tr.row-highlight td {
 }
 
 @media (max-width: 600px) {
+    .toolbar-filters {
+        flex: 1 1 100%;
+    }
+
     .toolbar .search-input {
         flex: 1 1 160px;
         max-width: none;

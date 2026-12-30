@@ -178,7 +178,6 @@
         const displayName = (user.fullName || "").trim() || (user.userName || "").trim();
         $("user-name").textContent = displayName;
         $("user-local").hidden = !user.local;
-        $("logout-oidc").hidden = !!user.local;
 
         const initial = displayName ? displayName.charAt(0).toUpperCase() : "?";
         $("avatar-initial").textContent = initial;
