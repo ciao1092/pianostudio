@@ -452,6 +452,7 @@
 
                     this.slots = await response.json();
                     this.sortSlots();
+                    this.openSlotFromQuery();
                 } catch (error) {
                     console.error(error);
                     this.loadError = "Impossibile caricare gli slot. Ricarica la pagina per riprovare.";
@@ -699,6 +700,24 @@
                 this.setDraftDateTime("end", end);
                 this.durationPreset = minutes;
                 this.syncDurationInput();
+            },
+            openSlotFromQuery() {
+                const params = new URLSearchParams(window.location.search);
+                const rawId = params.get("slot");
+                if (!rawId) return;
+                const id = Number(rawId);
+                if (!Number.isInteger(id) || id <= 0) return;
+                const slot = this.slots.find(item => !item.deleted && item.id === id);
+                if (!slot) return;
+                this.openEditModal(slot);
+                params.delete("slot");
+                const query = params.toString();
+                const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+                try {
+                    window.history.replaceState({}, "", cleanUrl);
+                } catch (error) {
+                    // Keep the query string if history replacement is unavailable.
+                }
             },
             openAddModal() {
                 this.editingId = null;

@@ -190,6 +190,57 @@
     z-index: 3;
 }
 
+.timeline-board .slot-box .slot-edit-btn {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--text-secondary);
+    opacity: 0;
+    pointer-events: none;
+    cursor: pointer;
+    transition:
+        opacity var(--transition),
+        background-color var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+}
+
+.timeline-board .slot-box .slot-edit-btn:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.timeline-board .slot-box .slot-edit-btn .icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.timeline-board .slot-box:hover .slot-edit-btn,
+.timeline-board .slot-box:focus-within .slot-edit-btn,
+.timeline-board .slot-box .slot-edit-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .timeline-board .slot-box .slot-edit-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 .timeline-board .slot-box.current:hover {
     z-index: 12;
 }
@@ -518,4 +569,16 @@
     .checkbox-group {
         margin-left: 0;
     }
+}
+
+.timeline-board .slot-box {
+    padding-right: 2.2rem;
+}
+
+.timeline-board .slot-box.overlap {
+    padding-right: 2.05rem;
+}
+
+.timeline-board .slot-box.compact {
+    padding-right: 2.05rem;
 }
