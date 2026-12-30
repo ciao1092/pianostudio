@@ -8,24 +8,61 @@
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
     <link rel="stylesheet" href="statistiche.css" />
+    <script defer src="ui.js"></script>
     <script defer src="statistiche.js"></script>
 </head>
 
 <body>
     <div class="container-stats">
-        <nav class="navbar" id="navbar" hidden>
-            <span class="navbar-user">
-                <span class="avatar" aria-hidden="true">
-                    <span id="avatar-initial">?</span>
-                    <img id="avatar-image" alt="" hidden />
-                </span>
-                <span>
-                    Welcome, <strong id="user-name"></strong>
-                    <span id="user-local" hidden><small style="margin-left: .3rem">(local user)</small></span>
-                </span>
-            </span>
+        <h1>Statistiche</h1>
 
-            <div class="navbar-actions">
+        <div class="page-subtitle">
+            <span id="current-date"></span>
+            —
+            <span class="current-time" id="current-time"></span>
+        </div>
+
+        <div class="app-bar" id="navbar" hidden>
+            <div class="app-bar-left">
+                <details class="user-menu">
+                    <summary class="user-menu-trigger">
+                        <span class="avatar" aria-hidden="true">
+                            <span id="avatar-initial">?</span>
+                            <img id="avatar-image" alt="" hidden />
+                        </span>
+                        <span class="user-menu-name" id="user-name"></span>
+                        <small class="user-menu-local" id="user-local" hidden>(local user)</small>
+                        <svg class="icon user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <div class="user-menu-panel">
+                        <a href="statistiche" class="user-menu-item">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                            Statistiche
+                        </a>
+                        <form method="post" action="logout" class="user-menu-logout">
+                            <button type="submit" class="user-menu-item">
+                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                    <polyline points="16 17 21 12 16 7"></polyline>
+                                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                                </svg>
+                                Logout<span id="logout-oidc"> from Nextcloud</span>
+                            </button>
+                        </form>
+                    </div>
+                </details>
                 <a href="./" class="button">
                     <button type="button">
                         <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -37,27 +74,14 @@
                         Torna alla pagina iniziale
                     </button>
                 </a>
-                <form method="post" action="logout" class="navbar-logout">
-                    <button type="submit">
-                        Logout<span id="logout-oidc"> from Nextcloud</span>
-                    </button>
-                </form>
             </div>
-        </nav>
-
-        <h1>Statistiche</h1>
-        <p class="page-subtitle">Il tuo riepilogo di studio: materie, giorni, orari e costanza.</p>
-
-        <div class="info-bar">
-            <span id="current-date"></span>
-            —
-            <span class="current-time" id="current-time"></span>
         </div>
 
         <section class="range-filter" aria-label="Filtro periodo statistiche">
             <div class="range-field">
                 <label for="range-preset">Periodo</label>
                 <select id="range-preset">
+                    <option value="today">Oggi</option>
                     <option value="week">Ultima settimana</option>
                     <option value="month" selected>Ultimo mese</option>
                     <option value="year">Ultimo anno</option>

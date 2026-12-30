@@ -29,6 +29,7 @@
     const $ = (id) => document.getElementById(id);
 
     const PRESET_TITLES = {
+        today: "Attività di oggi",
         week: "Attività ultima settimana",
         month: "Attività ultimo mese",
         year: "Attività ultimo anno",
@@ -58,6 +59,9 @@
     function computePresetRange(preset) {
         const today = todayStart();
 
+        if (preset === "today") {
+            return { preset, from: new Date(today), to: today };
+        }
         if (preset === "week") {
             return { preset, from: addDays(today, -6), to: today };
         }
@@ -93,6 +97,10 @@
         }
         if (range.preset === "all") {
             el.textContent = "Tutto lo storico";
+            return;
+        }
+        if (range.preset === "today") {
+            el.textContent = `Oggi, ${formatRangeDate(range.from)}`;
             return;
         }
         el.textContent = `Dal ${formatRangeDate(range.from)} al ${formatRangeDate(range.to)}`;

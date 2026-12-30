@@ -7,6 +7,7 @@
     <title>Modifica Piano di studio</title>
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
+    <script defer src="ui.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="pianostudio.css" />
     <link rel="stylesheet" href="edit.css" />
@@ -15,22 +16,57 @@
 <body>
     <div x-data="pianoStudio()" x-init="init()">
         <div class="container-edit">
-            <nav class="navbar" x-show="user" x-cloak>
-                <span class="navbar-user">
-                    <span class="avatar" aria-hidden="true">
-                        <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
-                        <template x-if="user.picture && !userPictureFailed">
-                            <img src="user/picture" alt="" @error="userPictureFailed = true" />
-                        </template>
-                    </span>
-                    <span>
-                        Welcome, <strong x-text="user.fullName"></strong>
-                        <!--<span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span>-->
-                        <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
-                    </span>
-                </span>
+            <h1>Modifica Piano di studio</h1>
 
-                <div class="navbar-actions">
+            <div class="page-subtitle">
+                <span x-text="currentDate"></span>
+                —
+                <span class="current-time" x-text="currentTime"></span>
+            </div>
+
+            <div class="app-bar" x-show="user" x-cloak>
+                <div class="app-bar-left">
+                    <details class="user-menu">
+                        <summary class="user-menu-trigger">
+                            <span class="avatar" aria-hidden="true">
+                                <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
+                                <template x-if="user.picture && !userPictureFailed">
+                                    <img src="user/picture" alt="" @error="userPictureFailed = true" />
+                                </template>
+                            </span>
+                            <span class="user-menu-name" x-text="user.fullName"></span>
+                            <small class="user-menu-local" x-show="user.local">(local user)</small>
+                            <svg class="icon user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </summary>
+                        <div class="user-menu-panel">
+                            <a href="statistiche" class="user-menu-item">
+                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                                </svg>
+                                Statistiche
+                            </a>
+                            <form method="post" action="logout" class="user-menu-logout">
+                                <button type="submit" class="user-menu-item">
+                                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                        <polyline points="16 17 21 12 16 7"></polyline>
+                                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                                    </svg>
+                                    Logout<span x-show="!user.local"> from Nextcloud</span>
+                                </button>
+                            </form>
+                        </div>
+                    </details>
                     <a href="./" class="button">
                         <button type="button">
                             <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -42,6 +78,24 @@
                             Torna alla pagina iniziale
                         </button>
                     </a>
+                </div>
+
+                <div class="app-bar-right">
+                    <button type="button" class="toggle-ended" @click="showPast = !showPast"
+                        :aria-pressed="showPast.toString()">
+                        <span x-text="showPast ? 'Nascondi terminati' : 'Mostra terminati'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <template x-if="loadError">
+                <div class="load-error" role="alert" x-text="loadError"></div>
+            </template>
+
+            <div class="table-panel">
+                <div class="toolbar">
+                    <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
+                        x-model="searchQuery" aria-label="Cerca materia o argomento" />
                     <button id="add-slot-btn" type="button" class="button-primary" @click="openAddModal()">
                         <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
@@ -50,96 +104,66 @@
                         </svg>
                         Nuova riga
                     </button>
-                    <form method="post" action="logout" class="navbar-logout">
-                        <button type="submit">
-                            Logout<span x-show="!user.local"> from Nextcloud</span>
-                        </button>
-                    </form>
                 </div>
-            </nav>
 
-            <h1>Modifica Piano di studio</h1>
+                <div class="list-status">
+                    <span x-text="`${visibleSlots().length} slot da mostrare`"></span>
+                    <span class="save-status" aria-live="polite" :class="{
+                        'is-saving': saveStatus === 'saving',
+                        'is-saved': saveStatus === 'saved',
+                        'is-error': saveStatus === 'error'
+                    }">
+                        <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
+                        <template x-if="saveStatus === 'saved' && lastSavedAt">
+                            <span class="status-with-icon">
+                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span x-text="`Salvato alle ${savedAtText()}`"></span>
+                            </span>
+                        </template>
+                        <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
+                    </span>
+                </div>
 
-            <p class="page-subtitle">
-                Aggiungi una riga con il modulo guidato, oppure usa «Modifica» su uno slot esistente.
-            </p>
-
-            <div class="info-bar">
-                <span x-text="currentDate"></span>
-                —
-                <span class="current-time" x-text="currentTime"></span>
-            </div>
-
-            <template x-if="loadError">
-                <div class="load-error" role="alert" x-text="loadError"></div>
-            </template>
-
-            <div class="toolbar">
-                <label class="check-label">
-                    <input type="checkbox" x-model="showPast" />
-                    Mostra terminati
-                </label>
-                <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
-                    x-model="searchQuery" aria-label="Cerca materia o argomento" />
-            </div>
-
-            <div class="list-status">
-                <span x-text="`${visibleSlots().length} slot da mostrare`"></span>
-                <span class="save-status" aria-live="polite" :class="{
-                    'is-saving': saveStatus === 'saving',
-                    'is-saved': saveStatus === 'saved',
-                    'is-error': saveStatus === 'error'
-                }">
-                    <template x-if="saveStatus === 'saving'"><span>Salvataggio in corso…</span></template>
-                    <template x-if="saveStatus === 'saved' && lastSavedAt">
-                        <span class="status-with-icon">
-                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                            <span x-text="`Salvato alle ${savedAtText()}`"></span>
-                        </span>
-                    </template>
-                    <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
-                </span>
-            </div>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Inizio</th>
-                        <th>Fine</th>
-                        <th>Materia</th>
-                        <th>Argomento</th>
-                        <th>Azioni</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="slot in visibleSlots()" :key="slot.id">
-                        <tr :id="`slot-row-${slot.id}`" :class="{
-						    'current slot': isCurrentSlot(slot),
-						    'past slot': isPastSlot(slot),
-    						'slot': !isPastSlot(slot) && !isCurrentSlot(slot),
-                            'row-highlight': highlightedId === slot.id
-					    }">
-                            <td data-label="Inizio" class="time-cell" x-text="formatDateTime(slot.startDateTime)"></td>
-                            <td data-label="Fine" class="time-cell">
-                                <span x-text="formatDateTime(slot.endDateTime)"></span>
-                                <span class="duration-label" x-text="getDurationLabel(slot)"></span>
-                            </td>
-                            <td data-label="Materia" class="materia-cell" x-text="slot.materia || '—'"></td>
-                            <td data-label="Argomento" x-text="slot.argomento || '—'"></td>
-                            <td data-label="Azioni">
-                                <div class="table-actions">
-                                    <button type="button" class="btn-sm" @click="openEditModal(slot)">Modifica</button>
-                                    <button type="button" class="btn-sm btn-danger" @click="deleteSlot(slot)">Elimina</button>
-                                </div>
-                            </td>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Inizio</th>
+                            <th>Fine</th>
+                            <th>Materia</th>
+                            <th>Argomento</th>
+                            <th>Azioni</th>
                         </tr>
-                    </template>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        <template x-for="slot in visibleSlots()" :key="slot.id">
+                            <tr :id="`slot-row-${slot.id}`" :class="{
+                                'current slot': isCurrentSlot(slot),
+                                'past slot': isPastSlot(slot),
+                                'slot': !isPastSlot(slot) && !isCurrentSlot(slot),
+                                'row-highlight': highlightedId === slot.id
+                            }">
+                                <td data-label="Inizio" class="time-cell" x-text="formatDateTime(slot.startDateTime)"></td>
+                                <td data-label="Fine" class="time-cell">
+                                    <span x-text="formatDateTime(slot.endDateTime)"></span>
+                                    <span class="duration-label" x-text="getDurationLabel(slot)"></span>
+                                </td>
+                                <td data-label="Materia" class="materia-cell" x-text="slot.materia || '—'"></td>
+                                <td data-label="Argomento" x-text="slot.argomento || '—'"></td>
+                                <td data-label="Azioni">
+                                    <div class="table-actions">
+                                        <button type="button" class="btn-sm" @click="openEditModal(slot)">Modifica</button>
+                                        <button type="button" class="btn-sm btn-danger" @click="deleteSlot(slot)">Elimina</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
 
             <template x-if="slots.filter(s => !s.deleted).length === 0">
                 <div class="empty-state">

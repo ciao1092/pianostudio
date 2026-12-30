@@ -1,29 +1,36 @@
 /* Styles specific to edit.html: toolbar, table cells, modal and form fields. */
 
+.table-panel {
+    margin-bottom: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.table-panel table {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
 .toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem;
-    margin-bottom: 0.85rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    padding: 0.85rem 1rem;
+    background: transparent;
+    border-bottom: 1px solid var(--border);
 }
 
-.toolbar-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-}
-
-.toolbar a {
-    text-decoration: none;
-    display: inline-flex;
+.toolbar .search-input {
+    flex: 1 1 220px;
+    width: auto;
+    max-width: 340px;
+    min-width: 0;
 }
 
 .button-primary:disabled {
@@ -95,7 +102,9 @@
     gap: 1rem;
     color: var(--text-muted);
     font-size: 0.88em;
-    margin-bottom: 12px;
+    padding: 0.55rem 1rem;
+    margin: 0;
+    border-bottom: 1px solid var(--border);
     min-height: 1.2em;
 }
 
@@ -373,7 +382,36 @@ tbody tr.row-highlight td {
     padding: 0.6rem 1.05rem;
 }
 
+@media (max-width: 700px) {
+    .table-panel {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    .table-panel .toolbar {
+        margin-bottom: 0.75rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        padding: 0.75rem;
+    }
+
+    .table-panel .list-status {
+        padding: 0 0.25rem 0.5rem;
+        border-bottom: none;
+    }
+}
+
 @media (max-width: 600px) {
+    .toolbar .search-input {
+        flex: 1 1 160px;
+        max-width: none;
+    }
+
     .time-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -401,10 +439,5 @@ tbody tr.row-highlight td {
 
     .time-cell {
         white-space: normal;
-    }
-
-    .search-input {
-        min-width: 0;
-        width: 100%;
     }
 }

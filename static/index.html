@@ -12,58 +12,82 @@
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
     <script defer src="pianostudio-pdf.js"></script>
+    <script defer src="ui.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
-        <nav class="navbar" x-show="user" x-cloak>
-            <span class="navbar-user">
-                <span class="avatar" aria-hidden="true">
-                    <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
-                    <template x-if="user.picture && !userPictureFailed">
-                        <img src="user/picture" alt="" @error="userPictureFailed = true" />
-                    </template>
-                </span>
-                <span>
-                    Welcome, <strong x-text="user.fullName"></strong>
-                    <!-- <span x-show="user.userName"><small style="margin-left: 1rem" x-text="user.userName"></small></span> -->
-                    <span x-show="user.local"><small style="margin-left: .3rem">(local user)</small></span>
-                </span>
-            </span>
-
-            <div class="navbar-actions">
-                <a href="edit" class="button"><button type="button">Modifica</button></a>
-                <a href="statistiche" class="button"><button type="button">Statistiche</button></a>
-                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
-                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
-                <form method="post" action="logout" class="navbar-logout">
-                    <button type="submit">
-                        Logout<span x-show="!user.local"> from Nextcloud</span>
-                    </button>
-                </form>
-            </div>
-        </nav>
-
         <h1>Piano di studio</h1>
 
-        <div class="info-bar">
+        <div class="page-subtitle">
             <span x-text="currentDate"></span>
             —
             <span class="current-time" x-text="currentTime"></span>
         </div>
 
-        <div class="date-picker">
-            <label for="selectedDate">Seleziona giorno:</label>
-            <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()" />
+        <div class="app-bar" x-show="user" x-cloak>
+            <div class="app-bar-left">
+                <details class="user-menu">
+                    <summary class="user-menu-trigger">
+                        <span class="avatar" aria-hidden="true">
+                            <span x-show="!user.picture || userPictureFailed" x-text="userInitial()"></span>
+                            <template x-if="user.picture && !userPictureFailed">
+                                <img src="user/picture" alt="" @error="userPictureFailed = true" />
+                            </template>
+                        </span>
+                        <span class="user-menu-name" x-text="user.fullName"></span>
+                        <small class="user-menu-local" x-show="user.local">(local user)</small>
+                        <svg class="icon user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <div class="user-menu-panel">
+                        <a href="statistiche" class="user-menu-item">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                            Statistiche
+                        </a>
+                        <form method="post" action="logout" class="user-menu-logout">
+                            <button type="submit" class="user-menu-item">
+                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                    <polyline points="16 17 21 12 16 7"></polyline>
+                                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                                </svg>
+                                Logout<span x-show="!user.local"> from Nextcloud</span>
+                            </button>
+                        </form>
+                    </div>
+                </details>
+                <a href="edit" class="button"><button type="button">Modifica</button></a>
+                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
+            </div>
 
-            <template x-if="isToday()">
-                <div class="checkbox-group">
-                    <input type="checkbox" id="showPastCheckbox" x-model="showPastSlots" @change="filterSlots()" />
-                    <label for="showPastCheckbox">Mostra terminati</label>
+            <div class="app-bar-right">
+                <div class="date-picker">
+                    <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()"
+                        aria-label="Seleziona giorno" />
                 </div>
-            </template>
+                <template x-if="isToday()">
+                    <button type="button" class="toggle-ended"
+                        @click="showPastSlots = !showPastSlots; filterSlots()"
+                        :aria-pressed="showPastSlots.toString()">
+                        <span x-text="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"></span>
+                    </button>
+                </template>
+                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
+            </div>
         </div>
 
         <div class="day-heading" x-text="formatDisplayDate()"></div>
