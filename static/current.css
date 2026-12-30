@@ -85,6 +85,7 @@
     line-height: 1;
     white-space: nowrap;
     pointer-events: none;
+    transform: translateY(-50%);
 }
 
 .timeline-hour-cell {
@@ -100,6 +101,10 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
+}
+
+.timeline-hour-cell:not(.is-gap) > span {
+    transform: translateY(-50%);
 }
 
 .timeline-hour-cell.is-gap {
