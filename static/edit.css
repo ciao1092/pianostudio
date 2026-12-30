@@ -1,6 +1,8 @@
 /* Styles specific to edit.html: toolbar, table cells, modal and form fields. */
 
 .table-panel {
+    --toolbar-h: 0px;
+
     margin-bottom: 1rem;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -16,9 +18,22 @@
     overflow: visible;
 }
 
-.table-panel thead th {
+.table-sticky-top {
     position: sticky;
     top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+}
+
+.table-sticky-top .list-status {
+    border-bottom: none;
+}
+
+.table-panel thead th {
+    position: sticky;
+    top: var(--toolbar-h, 0px);
     z-index: 10;
     background-color: var(--surface);
     border-bottom: 1px solid var(--border);
@@ -444,17 +459,26 @@ tbody tr.row-highlight td {
         overflow: visible;
     }
 
-    .table-panel .toolbar {
+    .table-sticky-top {
         margin-bottom: 0.75rem;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow-sm);
+    }
+
+    .table-panel .toolbar {
+        margin-bottom: 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        border-radius: 0;
+        box-shadow: none;
         padding: 0.75rem;
     }
 
     .table-panel .list-status {
-        padding: 0 0.25rem 0.5rem;
+        padding: 0.45rem 0.75rem 0.55rem;
         border-bottom: none;
     }
 

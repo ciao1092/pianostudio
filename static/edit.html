@@ -102,6 +102,7 @@
             </template>
 
             <div class="table-panel">
+                <div class="table-sticky-top" id="table-sticky-top">
                 <div class="toolbar">
                     <div class="toolbar-filters">
                         <input type="search" class="search-input" placeholder="Cerca materia o argomento…"
@@ -141,6 +142,7 @@
                         </template>
                         <template x-if="saveStatus === 'error'"><span>Errore di salvataggio</span></template>
                     </span>
+                </div>
                 </div>
 
                 <table>
@@ -401,6 +403,7 @@
 
                     this.user = await (await fetch("user")).json();
 
+                    this.initStickyTable();
                     setInterval(() => this.update(), 1000);
                     this.update();
 
@@ -428,6 +431,26 @@
                 });
                 this.currentTime = now.toLocaleTimeString("it-IT");
             },
+            initStickyTable() {
+                const stickyTop = document.getElementById("table-sticky-top");
+                const panel = stickyTop ? stickyTop.closest(".table-panel") : null;
+                if (!stickyTop || !panel) return;
+
+                const updateHeight = () => {
+                    const height = stickyTop.getBoundingClientRect().height;
+                    panel.style.setProperty("--toolbar-h", `${height}px`);
+                };
+
+                updateHeight();
+                if (window.ResizeObserver) {
+                    this._toolbarResizeObserver = new ResizeObserver(updateHeight);
+                    this._toolbarResizeObserver.observe(stickyTop);
+                } else {
+                    this._toolbarResizeHandler = updateHeight;
+                    window.addEventListener("resize", updateHeight);
+                }
+            },
+
             async toggleFullscreen() {
                 const fsElement = document.fullscreenElement || document.webkitFullscreenElement;
                 try {
