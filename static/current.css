@@ -3,6 +3,24 @@
 @import url("navbar.css");
 @import url('x-cloak.css');
 
+.page-top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+
+    margin: -0.75rem 0 0.6rem;
+    padding: 0.75rem 0 0.65rem;
+
+    background: var(--bg);
+    background-color: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.page-top .page-toolbar {
+    margin-bottom: 0;
+}
+
 .actions-bar {
     display: flex;
     justify-content: center;
@@ -29,11 +47,15 @@
 /* ---------- Day timeline ---------- */
 
 .day-timeline {
-    --hour-height: 130px;
+    --hour-height: 136px;
+    --gap-height: 30px;
+    --slot-left: 1rem;
+    --slot-right: 0.85rem;
+    --slot-gap: 0.5rem;
 
     display: grid;
     grid-template-columns: 3.35rem minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
 
     padding: 0.75rem 0.65rem 0.75rem 0;
     background: var(--surface);
@@ -44,17 +66,21 @@
 
 .timeline-hours,
 .timeline-board {
-    height: calc(var(--hour-height) * 24);
+    height: calc(var(--hour-height) * var(--expanded-hours, 24) + var(--gap-height) * var(--gap-hours, 0));
 }
 
 .timeline-hours {
-    position: relative;
+    display: flex;
+    flex-direction: column;
 }
 
-.timeline-hour-label {
-    position: absolute;
-    right: 0.55rem;
-    transform: translateY(-50%);
+.timeline-hour-cell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    height: var(--hour-height);
+    padding-right: 0.55rem;
     color: var(--text-muted);
     font-size: 0.7rem;
     font-weight: 600;
@@ -63,46 +89,148 @@
     white-space: nowrap;
 }
 
-.timeline-hour-label.first {
-    transform: translateY(0);
-}
-
-.timeline-hour-label.last {
-    transform: translateY(-100%);
+.timeline-hour-cell.is-gap {
+    align-items: center;
+    height: var(--gap-height);
+    padding-right: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
 }
 
 .timeline-board {
     position: relative;
     border-left: 1px solid var(--border);
-    background-image: repeating-linear-gradient(
-        to bottom,
-        var(--border) 0,
-        var(--border) 1px,
-        transparent 1px,
-        transparent var(--hour-height)
-    );
+}
+
+.timeline-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    border-top: 1px solid var(--border);
+    pointer-events: none;
+}
+
+.timeline-guide.is-gap {
+    border-top: 1px dashed var(--border-strong);
+    border-bottom: 1px dashed var(--border-strong);
+    background: var(--surface-2);
 }
 
 .timeline-board .slot-box {
     position: absolute;
-    left: 1rem;
-    right: 0.85rem;
+    left: calc(var(--slot-left) + var(--slot-col, 0) * ((100% - var(--slot-left) - var(--slot-right) + var(--slot-gap)) / var(--slot-cols, 1)));
+    width: calc((100% - var(--slot-left) - var(--slot-right) + var(--slot-gap)) / var(--slot-cols, 1) - var(--slot-gap));
+    right: auto;
+    z-index: 2;
+    height: var(--slot-height);
     margin-bottom: 0;
-    padding: 0.85rem 1rem;
+    padding: 0.65rem 0.9rem;
+    overflow: hidden;
+    scroll-margin-top: 180px;
+}
+
+.timeline-board .slot-box:hover {
+    z-index: 12;
+    height: auto;
+    min-height: var(--slot-height);
+    overflow: visible;
+}
+
+.timeline-board .slot-box.current {
+    z-index: 3;
+}
+
+.timeline-board .slot-box.current:hover {
+    z-index: 12;
+}
+
+.timeline-board .slot-box.overlap {
+    padding: 0.65rem 0.75rem;
 }
 
 .timeline-board .slot-subject {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
+    line-height: 1.25;
+    margin-bottom: 0.2rem;
 }
 
 .timeline-board .slot-topic {
-    font-size: 0.9rem;
-    margin-bottom: 0.45rem;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    margin-bottom: 0.4rem;
+}
+
+.timeline-board .slot-time {
+    font-size: 0.8rem;
 }
 
 .timeline-board .time-remaining {
-    margin-top: 0.55rem;
-    padding-top: 0.55rem;
+    font-size: 0.8rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+}
+
+.timeline-board .slot-box.overlap .slot-subject {
+    font-size: 0.98rem;
+}
+
+.timeline-board .slot-box.overlap .slot-topic {
+    font-size: 0.78rem;
+}
+
+.timeline-board .slot-box.overlap .slot-time,
+.timeline-board .slot-box.overlap .time-remaining {
+    font-size: 0.75rem;
+}
+
+.timeline-board .slot-box.compact {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+}
+
+.timeline-board .slot-box.compact > div {
+    width: 100%;
+    min-width: 0;
+}
+
+.timeline-board .slot-box.compact .slot-topic,
+.timeline-board .slot-box.compact .slot-time,
+.timeline-board .slot-box.compact .time-remaining {
+    display: none;
+}
+
+.timeline-board .slot-box.compact .slot-subject {
+    margin-bottom: 0;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.timeline-board .slot-box.compact:hover {
+    display: block;
+    padding: 0.65rem 0.85rem;
+}
+
+.timeline-board .slot-box.compact:hover .slot-topic,
+.timeline-board .slot-box.compact:hover .slot-time,
+.timeline-board .slot-box.compact:hover .time-remaining {
+    display: block;
+}
+
+.timeline-board .slot-box.compact:hover .slot-subject {
+    margin-bottom: 0.2rem;
+    font-size: 1.08rem;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.timeline-board .slot-box.compact.overlap:hover {
+    left: var(--slot-left);
+    width: calc(100% - var(--slot-left) - var(--slot-right));
 }
 
 .timeline-now {
@@ -145,21 +273,6 @@
     box-shadow: var(--shadow-sm);
 }
 
-.day-end-note {
-    position: absolute;
-    left: 1rem;
-    right: 0.85rem;
-    z-index: 4;
-    padding: 0.55rem 0.75rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.86rem;
-    font-weight: 600;
-    background: var(--surface-2);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-md);
-}
-
 .slot-box {
     padding: 1.35rem 1.5rem;
     margin-bottom: 1rem;
@@ -193,7 +306,26 @@
 
 .slot-box.pausa:not(.current),
 .slot-box.past:not(.current) {
-    opacity: 0.62;
+    background: var(--surface-2);
+    border-color: var(--border);
+    box-shadow: none;
+}
+
+.slot-box.pausa:not(.current) .slot-subject,
+.slot-box.past:not(.current) .slot-subject {
+    color: var(--text-muted);
+}
+
+.slot-box.pausa:not(.current) .slot-topic,
+.slot-box.past:not(.current) .slot-topic {
+    color: var(--text-muted);
+}
+
+.slot-box.pausa:not(.current) .slot-time strong,
+.slot-box.past:not(.current) .slot-time strong,
+.slot-box.pausa:not(.current) .time-remaining strong,
+.slot-box.past:not(.current) .time-remaining strong {
+    color: var(--text-secondary);
 }
 
 .slot-box.pausa.current {
@@ -283,29 +415,30 @@
 
 @media (max-width: 600px) {
     .day-timeline {
-        --hour-height: 122px;
+        --hour-height: 130px;
+        --gap-height: 28px;
+        --slot-left: 0.55rem;
+        --slot-right: 0.35rem;
+        --slot-gap: 0.35rem;
         grid-template-columns: 2.9rem minmax(0, 1fr);
         padding: 0.6rem 0.5rem 0.6rem 0;
     }
 
-    .timeline-hour-label {
-        right: 0.4rem;
+    .timeline-hour-cell {
+        padding-right: 0.4rem;
         font-size: 0.64rem;
     }
 
-    .timeline-board .slot-box {
-        left: 0.55rem;
-        right: 0.35rem;
-        padding: 0.75rem 0.85rem;
+    .timeline-hour-cell.is-gap {
+        padding-right: 0.35rem;
     }
 
-    .timeline-board .slot-subject {
-        font-size: 1.1rem;
+    .timeline-board .slot-box.overlap {
+        padding: 0.6rem 0.6rem;
     }
 
-    .day-end-note {
-        left: 0.55rem;
-        right: 0.35rem;
+    .timeline-board .slot-box.compact {
+        padding: 0.25rem 0.55rem;
     }
 
     .slot-box {

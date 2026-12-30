@@ -19,6 +19,7 @@
 <body>
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
+        <div class="page-top">
         <header class="page-header">
             <div class="page-header-center">
                 <h1>Piano di studio</h1>
@@ -128,6 +129,7 @@
                 <a href="edit" class="toolbar-link"><button type="button" class="button-primary">Modifica</button></a>
             </div>
         </div>
+        </div>
 
         <template x-if="displayedSlots.length === 0">
             <div class="empty-day">
@@ -135,21 +137,31 @@
             </div>
         </template>
 
-        <div class="day-timeline" x-show="displayedSlots.length > 0">
+        <div class="day-timeline" x-show="displayedSlots.length > 0"
+            :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount};`">
             <div class="timeline-hours" aria-hidden="true">
-                <template x-for="hour in hours" :key="hour">
-                    <span class="timeline-hour-label" :class="{ 'first': hour === 0, 'last': hour === 24 }"
-                        :style="`top: ${(hour / 24) * 100}%`" x-text="formatHourLabel(hour)"></span>
+                <template x-for="row in timelineRows" :key="row.key">
+                    <div class="timeline-hour-cell" :class="{ 'is-gap': row.type === 'gap' }"
+                        :title="row.title || null">
+                        <span x-text="row.label"></span>
+                    </div>
                 </template>
             </div>
 
             <div class="timeline-board">
+                <template x-for="row in timelineRows" :key="`guide-${row.key}`">
+                    <div class="timeline-guide" :class="{ 'is-gap': row.type === 'gap' }"
+                        :style="`top: ${row.top}; height: ${row.height};`"></div>
+                </template>
+
                 <template x-for="slot in displayedSlots" :key="slot.id">
                     <div :id="`main-slot-${slot.id}`" class="slot-box" :class="{
                             'current': isCurrentSlot(slot),
                             'pausa': isPausa(slot),
-                            'past': isToday() && isPastSlot(slot)
-                        }" :style="`top: ${slotTopPercent(slot)}%; min-height: ${slotHeightPercent(slot)}%;`">
+                            'past': isToday() && isPastSlot(slot),
+                            'overlap': slot.columns > 1,
+                            'compact': slot.compact
+                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns};`">
                         <div>
                             <div class="slot-subject" x-text="slot.materia"></div>
 
@@ -172,14 +184,8 @@
                 </template>
 
                 <template x-if="isToday()">
-                    <div class="timeline-now" :style="`top: ${currentTimePercent()}%`" aria-hidden="true">
+                    <div class="timeline-now" :style="`top: ${timelineNowTop};`" aria-hidden="true">
                         <span class="timeline-now-label" x-text="formatCurrentTimeShort()"></span>
-                    </div>
-                </template>
-
-                <template x-if="isToday() && displayedSlots.length > 0">
-                    <div class="day-end-note" :style="`top: calc(${dayEndNoteTop()}% + 0.9rem)`">
-                        Nient'altro per oggi
                     </div>
                 </template>
             </div>
@@ -326,7 +332,12 @@
                 user: null,
                 userPictureFailed: false,
                 now: new Date(),
-                hours: Array.from({ length: 25 }, (_, hour) => hour),
+                timelineRows: [],
+                timelineHourRowCount: 0,
+                timelineGapRowCount: 0,
+                timelineMapping: [],
+                timelineNowTop: "0px",
+                timelineHourKey: "",
 
                 // Fullscreen "Adesso" dashboard
                 isFullscreen: false,
@@ -491,10 +502,158 @@
                     const selectedDateObj = new Date(this.selectedDate);
                     const selectedDateString = selectedDateObj.toLocaleDateString('it-IT');
 
-                    this.displayedSlots = this.schedule.filter(slot => {
-                        const slotDate = new Date(slot.startDateTime).toLocaleDateString('it-IT');
-                        return slotDate === selectedDateString;
-                    });
+                    this.displayedSlots = this.schedule
+                        .filter(slot => {
+                            const slotDate = new Date(slot.startDateTime).toLocaleDateString('it-IT');
+                            return slotDate === selectedDateString;
+                        })
+                        .map(slot => ({ ...slot }));
+                    this.rebuildTimeline();
+                },
+
+                rebuildTimeline() {
+                    const parts = (this.selectedDate || "").split("-").map(Number);
+                    const day = parts.length === 3 && !parts.some(Number.isNaN)
+                        ? new Date(parts[0], parts[1] - 1, parts[2])
+                        : new Date();
+                    const dayStartMs = day.getTime();
+                    const expanded = Array(24).fill(false);
+
+                    for (const slot of this.displayedSlots) {
+                        const start = new Date(slot.startDateTime);
+                        const end = new Date(slot.endDateTime);
+                        const startMinutes = (start.getTime() - dayStartMs) / 60000;
+                        const endMinutes = (end.getTime() - dayStartMs) / 60000;
+                        const clampedStart = Math.max(0, Math.min(1440, startMinutes));
+                        const clampedEnd = Math.max(clampedStart + 1, Math.min(1440, endMinutes));
+                        slot._startMinutes = clampedStart;
+                        slot._endMinutes = clampedEnd;
+                        for (let h = 0; h < 24; h++) {
+                            if (clampedStart < (h + 1) * 60 && clampedEnd > h * 60) {
+                                expanded[h] = true;
+                            }
+                        }
+                    }
+
+                    if (this.isToday()) {
+                        const nowMinutes = this.now.getHours() * 60 +
+                            this.now.getMinutes() + this.now.getSeconds() / 60;
+                        expanded[Math.min(23, Math.floor(nowMinutes / 60))] = true;
+                    }
+
+                    const rows = [];
+                    const mapping = Array.from({ length: 24 }, () => ({
+                        expandedBefore: 0,
+                        gapBefore: 0,
+                    }));
+                    let expandedBefore = 0;
+                    let gapBefore = 0;
+
+                    for (let h = 0; h < 24;) {
+                        if (expanded[h]) {
+                            mapping[h] = { expandedBefore, gapBefore };
+                            rows.push({
+                                key: `hour-${h}`,
+                                type: "hour",
+                                label: this.formatHourLabel(h),
+                                top: `calc(var(--hour-height) * ${expandedBefore} + var(--gap-height) * ${gapBefore})`,
+                                height: "var(--hour-height)",
+                            });
+                            expandedBefore++;
+                            h++;
+                        } else {
+                            let end = h;
+                            while (end < 24 && !expanded[end]) end++;
+                            rows.push({
+                                key: `gap-${h}-${end}`,
+                                type: "gap",
+                                label: "...",
+                                title: `${this.formatHourLabel(h)} – ${this.formatHourLabel(end)}`,
+                                top: `calc(var(--hour-height) * ${expandedBefore} + var(--gap-height) * ${gapBefore})`,
+                                height: "var(--gap-height)",
+                            });
+                            for (let g = h; g < end; g++) {
+                                mapping[g] = { expandedBefore, gapBefore };
+                            }
+                            gapBefore++;
+                            h = end;
+                        }
+                    }
+
+                    this.timelineRows = rows;
+                    this.timelineHourRowCount = expandedBefore;
+                    this.timelineGapRowCount = gapBefore;
+                    this.timelineMapping = mapping;
+                    this.timelineHourKey = `${this.selectedDate}|${this.isToday() ? this.now.getHours() : "x"}`;
+
+                    const items = this.displayedSlots
+                        .map(slot => ({
+                            slot,
+                            start: slot._startMinutes,
+                            end: slot._endMinutes,
+                        }))
+                        .sort((a, b) => a.start - b.start || a.end - b.end);
+
+                    let index = 0;
+                    while (index < items.length) {
+                        const cluster = [];
+                        let clusterEnd = items[index].end;
+                        let next = index;
+                        while (next < items.length &&
+                            (next === index || items[next].start < clusterEnd)) {
+                            cluster.push(items[next]);
+                            clusterEnd = Math.max(clusterEnd, items[next].end);
+                            next++;
+                        }
+
+                        const columnEnds = [];
+                        for (const item of cluster) {
+                            let column = columnEnds.findIndex(end => end <= item.start);
+                            if (column === -1) {
+                                column = columnEnds.length;
+                                columnEnds.push(item.end);
+                            } else {
+                                columnEnds[column] = item.end;
+                            }
+                            item.column = column;
+                        }
+
+                        const columns = Math.max(1, columnEnds.length);
+                        for (const item of cluster) {
+                            const startHour = Math.min(23, Math.floor(item.slot._startMinutes / 60));
+                            const startFraction = (item.slot._startMinutes - startHour * 60) / 60;
+                            const map = mapping[startHour] || { expandedBefore: 0, gapBefore: 0 };
+                            const durationHours = Math.max(
+                                10 / 60,
+                                (item.slot._endMinutes - item.slot._startMinutes) / 60
+                            );
+                            item.slot.column = item.column;
+                            item.slot.columns = columns;
+                            item.slot.compact = durationHours < 1;
+                            item.slot.layoutTop =
+                                `calc(var(--hour-height) * ${map.expandedBefore + startFraction} + var(--gap-height) * ${map.gapBefore})`;
+                            item.slot.layoutHeight = `calc(var(--hour-height) * ${durationHours})`;
+                        }
+                        index = next;
+                    }
+
+                    this.updateTimelineNowTop();
+                },
+
+                updateTimelineNowTop() {
+                    if (!this.isToday() || !this.timelineMapping.length) {
+                        this.timelineNowTop = "0px";
+                        return;
+                    }
+                    const hour = this.now.getHours();
+                    const map = this.timelineMapping[hour];
+                    if (!map) {
+                        this.timelineNowTop = "0px";
+                        return;
+                    }
+                    const fraction = (this.now.getMinutes() * 60 + this.now.getSeconds()) / 3600;
+                    this.timelineNowTop =
+                        `calc(var(--hour-height) * ${map.expandedBefore + fraction} + var(--gap-height) * ${map.gapBefore})`;
                 },
 
                 update() {
@@ -508,6 +667,13 @@
                     });
 
                     this.currentTime = this.now.toLocaleTimeString("it-IT");
+
+                    const hourKey = `${this.selectedDate}|${this.isToday() ? this.now.getHours() : "x"}`;
+                    if (hourKey !== this.timelineHourKey) {
+                        this.rebuildTimeline();
+                    } else {
+                        this.updateTimelineNowTop();
+                    }
                 },
 
                 isCurrentSlot(slot) {
@@ -519,36 +685,6 @@
 
                 isPastSlot(slot) {
                     return this.now >= new Date(slot.endDateTime);
-                },
-
-                minutesOfDay(value) {
-                    const date = new Date(value);
-                    return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
-                },
-
-                slotTopPercent(slot) {
-                    return (this.minutesOfDay(slot.startDateTime) / 1440) * 100;
-                },
-
-                slotHeightPercent(slot) {
-                    const start = new Date(slot.startDateTime);
-                    const end = new Date(slot.endDateTime);
-                    const durationMinutes = Math.max(15, (end - start) / 60000);
-                    const startMinutes = this.minutesOfDay(slot.startDateTime);
-                    const clampedMinutes = Math.min(durationMinutes, 1440 - startMinutes);
-                    return (clampedMinutes / 1440) * 100;
-                },
-
-                currentTimePercent() {
-                    const minutes = this.minutesOfDay(this.now);
-                    return Math.min(100, Math.max(0, (minutes / 1440) * 100));
-                },
-
-                dayEndNoteTop() {
-                    if (!this.displayedSlots.length) return 0;
-                    const last = this.displayedSlots[this.displayedSlots.length - 1];
-                    const endMinutes = this.minutesOfDay(last.endDateTime);
-                    return Math.min((endMinutes / 1440) * 100, 96.2);
                 },
 
                 formatHourLabel(hour) {
