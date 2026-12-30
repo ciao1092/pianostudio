@@ -1,0 +1,441 @@
+/* Bootstrap 5-inspired interface theme, activated from Appearance settings. */
+
+html[data-ui-theme="bootstrap"] {
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    --page-max-width: 1140px;
+
+    --bg: #f8f9fa;
+    --bg-glow: rgba(13, 110, 253, 0.08);
+    --surface: #ffffff;
+    --surface-translucent: rgba(255, 255, 255, 0.94);
+    --surface-2: #f8f9fa;
+    --surface-dim: #f1f3f5;
+    --surface-hover: #f2f2f2;
+    --surface-active: #e7f1ff;
+
+    --text: #212529;
+    --text-secondary: #495057;
+    --text-muted: #6c757d;
+
+    --border: #dee2e6;
+    --border-strong: #ced4da;
+    --border-dim: #e9ecef;
+    --track: #e9ecef;
+
+    --accent: #0d6efd;
+    --accent-hover: #0b5ed7;
+    --accent-soft: #e7f1ff;
+    --accent-border: #9ec5fe;
+    --accent-contrast: #ffffff;
+
+    --success: #198754;
+    --success-soft: #d1e7dd;
+    --success-border: #a3cfbb;
+
+    --danger: #dc3545;
+    --danger-hover: #bb2d3b;
+    --danger-soft: #f8d7da;
+    --danger-border: #f1aeb5;
+
+    --warning: #997404;
+    --warning-soft: #fff3cd;
+    --warning-border: #ffe69c;
+
+    --pause: #198754;
+    --pause-bg: #d1e7dd;
+    --pause-border: #75b798;
+    --pause-ring: rgba(25, 135, 84, 0.18);
+
+    --current-bg: #e7f1ff;
+    --current-border: #0d6efd;
+    --current-ring: rgba(13, 110, 253, 0.2);
+
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+
+    --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+
+    --focus-ring: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    --transition: 150ms ease-in-out;
+
+    --subject-saturation: 65%;
+    --subject-lightness: 43%;
+    --subject-soft-alpha: 0.14;
+    --subject-border-alpha: 0.42;
+
+    --chart-1: #0d6efd;
+    --chart-2: #198754;
+    --chart-3: #fd7e14;
+    --chart-4: #6f42c1;
+    --chart-5: #dc3545;
+    --chart-6: #0dcaf0;
+    --chart-7: #20c997;
+    --chart-8: #d63384;
+    --chart-9: #6c757d;
+    --chart-10: #ffc107;
+    --chart-11: #6610f2;
+    --chart-12: #0aa2c0;
+}
+
+html[data-ui-theme="bootstrap"][data-theme-mode="dark"] {
+    --bg: #212529;
+    --bg-glow: transparent;
+    --surface: #2b3035;
+    --surface-translucent: rgba(43, 48, 53, 0.94);
+    --surface-2: #343a40;
+    --surface-dim: #1a1d21;
+    --surface-hover: #3a4148;
+    --surface-active: #1f3a5f;
+
+    --text: #dee2e6;
+    --text-secondary: #ced4da;
+    --text-muted: #adb5bd;
+
+    --border: #495057;
+    --border-strong: #6c757d;
+    --border-dim: #343a40;
+    --track: #343a40;
+
+    --accent: #6ea8fe;
+    --accent-hover: #9ec5fe;
+    --accent-soft: rgba(13, 110, 253, 0.16);
+    --accent-border: rgba(110, 168, 254, 0.45);
+    --accent-contrast: #0b0f14;
+
+    --current-bg: rgba(13, 110, 253, 0.18);
+    --current-border: #6ea8fe;
+    --current-ring: rgba(110, 168, 254, 0.2);
+
+    --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.6);
+
+    --focus-ring: 0 0 0 0.25rem rgba(13, 110, 253, 0.35);
+    --subject-saturation: 68%;
+    --subject-lightness: 66%;
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-ui-theme="bootstrap"]:not([data-theme-mode="light"]):not([data-theme-mode="dark"]) {
+        --bg: #212529;
+        --bg-glow: transparent;
+        --surface: #2b3035;
+        --surface-translucent: rgba(43, 48, 53, 0.94);
+        --surface-2: #343a40;
+        --surface-dim: #1a1d21;
+        --surface-hover: #3a4148;
+        --surface-active: #1f3a5f;
+
+        --text: #dee2e6;
+        --text-secondary: #ced4da;
+        --text-muted: #adb5bd;
+
+        --border: #495057;
+        --border-strong: #6c757d;
+        --border-dim: #343a40;
+        --track: #343a40;
+
+        --accent: #6ea8fe;
+        --accent-hover: #9ec5fe;
+        --accent-soft: rgba(13, 110, 253, 0.16);
+        --accent-border: rgba(110, 168, 254, 0.45);
+        --accent-contrast: #0b0f14;
+
+        --current-bg: rgba(13, 110, 253, 0.18);
+        --current-border: #6ea8fe;
+        --current-ring: rgba(110, 168, 254, 0.2);
+
+        --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.45);
+        --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.6);
+
+        --focus-ring: 0 0 0 0.25rem rgba(13, 110, 253, 0.35);
+        --subject-saturation: 68%;
+        --subject-lightness: 66%;
+    }
+}
+
+html[data-ui-theme="bootstrap"] body {
+    font-family: var(--font-sans);
+    padding: 1.5rem 1.25rem 3rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    background-image: none;
+}
+
+html[data-ui-theme="bootstrap"] h1 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+html[data-ui-theme="bootstrap"] h2,
+html[data-ui-theme="bootstrap"] h3 {
+    font-weight: 600;
+}
+
+html[data-ui-theme="bootstrap"] button,
+html[data-ui-theme="bootstrap"] input[type="button"] {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.375rem;
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+html[data-ui-theme="bootstrap"] button:hover,
+html[data-ui-theme="bootstrap"] input[type="button"]:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
+}
+
+html[data-ui-theme="bootstrap"] button:focus-visible,
+html[data-ui-theme="bootstrap"] a:focus-visible {
+    outline: 0;
+    box-shadow: var(--focus-ring);
+}
+
+html[data-ui-theme="bootstrap"] .button-primary,
+html[data-ui-theme="bootstrap"] .pdf-primary,
+html[data-ui-theme="bootstrap"] .range-apply,
+html[data-ui-theme="bootstrap"] .nextcloud-button {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .button-primary:hover,
+html[data-ui-theme="bootstrap"] .pdf-primary:hover,
+html[data-ui-theme="bootstrap"] .range-apply:hover,
+html[data-ui-theme="bootstrap"] .nextcloud-button:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+html[data-ui-theme="bootstrap"] .btn-danger {
+    color: #dc3545;
+    border-color: #dc3545;
+    background-color: transparent;
+}
+
+html[data-ui-theme="bootstrap"] .btn-danger:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: #ffffff;
+}
+
+html[data-ui-theme="bootstrap"] .avatar {
+    background: #0d6efd;
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .page-toolbar,
+html[data-ui-theme="bootstrap"] .day-panel,
+html[data-ui-theme="bootstrap"] .table-panel,
+html[data-ui-theme="bootstrap"] .slot-box,
+html[data-ui-theme="bootstrap"] .range-filter,
+html[data-ui-theme="bootstrap"] .state-card,
+html[data-ui-theme="bootstrap"] .summary-card,
+html[data-ui-theme="bootstrap"] .card,
+html[data-ui-theme="bootstrap"] .login-box,
+html[data-ui-theme="bootstrap"] .modal,
+html[data-ui-theme="bootstrap"] .pdf-modal,
+html[data-ui-theme="bootstrap"] .appearance-modal,
+html[data-ui-theme="bootstrap"] .user-menu-panel,
+html[data-ui-theme="bootstrap"] .stats-discovery-hint {
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+html[data-ui-theme="bootstrap"] .page-toolbar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .day-panel .page-toolbar {
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+html[data-ui-theme="bootstrap"] .table-sticky-top {
+    border-radius: calc(0.5rem - 1px) calc(0.5rem - 1px) 0 0;
+}
+
+html[data-ui-theme="bootstrap"] .modal,
+html[data-ui-theme="bootstrap"] .pdf-modal,
+html[data-ui-theme="bootstrap"] .appearance-modal,
+html[data-ui-theme="bootstrap"] .user-menu-panel,
+html[data-ui-theme="bootstrap"] .stats-discovery-hint {
+    box-shadow: var(--shadow-lg);
+}
+
+html[data-ui-theme="bootstrap"] .modal-backdrop,
+html[data-ui-theme="bootstrap"] .pdf-modal-backdrop,
+html[data-ui-theme="bootstrap"] .appearance-modal-backdrop {
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+html[data-ui-theme="bootstrap"] .search-input,
+html[data-ui-theme="bootstrap"] .field-input,
+html[data-ui-theme="bootstrap"] .range-field select,
+html[data-ui-theme="bootstrap"] .range-field input[type="date"],
+html[data-ui-theme="bootstrap"] .date-picker input,
+html[data-ui-theme="bootstrap"] input[type="text"],
+html[data-ui-theme="bootstrap"] input[type="password"],
+html[data-ui-theme="bootstrap"] input[type="search"],
+html[data-ui-theme="bootstrap"] select,
+html[data-ui-theme="bootstrap"] textarea {
+    border: 1px solid var(--border-strong);
+    border-radius: 0.375rem;
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: none;
+}
+
+html[data-ui-theme="bootstrap"] .search-input:focus,
+html[data-ui-theme="bootstrap"] .field-input:focus,
+html[data-ui-theme="bootstrap"] .range-field select:focus,
+html[data-ui-theme="bootstrap"] .range-field input[type="date"]:focus,
+html[data-ui-theme="bootstrap"] input[type="text"]:focus,
+html[data-ui-theme="bootstrap"] input[type="password"]:focus,
+html[data-ui-theme="bootstrap"] input[type="search"]:focus,
+html[data-ui-theme="bootstrap"] select:focus,
+html[data-ui-theme="bootstrap"] textarea:focus {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+html[data-ui-theme="bootstrap"] .chip {
+    border-radius: 0.25rem;
+    background-color: var(--surface);
+}
+
+html[data-ui-theme="bootstrap"] .chip-active,
+html[data-ui-theme="bootstrap"] .chip-active:hover {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
+}
+
+html[data-ui-theme="bootstrap"] table {
+    border-radius: 0.5rem;
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+html[data-ui-theme="bootstrap"] th {
+    background-color: var(--surface-2);
+    color: var(--text-secondary);
+    border-bottom-color: var(--border);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+html[data-ui-theme="bootstrap"] td {
+    border-bottom-color: var(--border);
+}
+
+html[data-ui-theme="bootstrap"] .table-panel thead th {
+    background-color: var(--surface);
+}
+
+html[data-ui-theme="bootstrap"] tbody tr:nth-child(even) td {
+    background-color: var(--surface-2);
+}
+
+html[data-ui-theme="bootstrap"] tbody tr:hover td {
+    background-color: var(--surface-hover);
+}
+
+html[data-ui-theme="bootstrap"] .slot-box.current {
+    box-shadow: 0 0 0 0.2rem var(--current-ring);
+}
+
+html[data-ui-theme="bootstrap"] .slot-box.pausa.current {
+    box-shadow: 0 0 0 0.2rem var(--pause-ring);
+}
+
+html[data-ui-theme="bootstrap"] .timeline-now {
+    height: 2px;
+}
+
+html[data-ui-theme="bootstrap"] .timeline-now-label {
+    border-radius: 0.25rem;
+}
+
+html[data-ui-theme="bootstrap"] .user-menu-panel {
+    border-radius: 0.5rem;
+}
+
+html[data-ui-theme="bootstrap"] .user-menu-item {
+    border-radius: 0.375rem;
+    font-weight: 400;
+}
+
+html[data-ui-theme="bootstrap"] .user-menu-item:hover {
+    background-color: var(--surface-hover);
+}
+
+html[data-ui-theme="bootstrap"] .appearance-mode-switch {
+    border-radius: 0.375rem;
+}
+
+html[data-ui-theme="bootstrap"] .appearance-mode-switch .mode-option {
+    border-radius: 0.25rem;
+}
+
+html[data-ui-theme="bootstrap"] .appearance-choice {
+    border-radius: 0.375rem;
+}
+
+html[data-ui-theme="bootstrap"] .back-button {
+    border-color: transparent;
+    color: var(--accent);
+    background: transparent;
+}
+
+html[data-ui-theme="bootstrap"] .back-button:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+html[data-ui-theme="bootstrap"] .icon-button {
+    border-radius: 0.375rem;
+}
+
+html[data-ui-theme="bootstrap"] .range-field label {
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.8rem;
+}
+
+html[data-ui-theme="bootstrap"] .appearance-section-title {
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+html[data-ui-theme="bootstrap"] .slot-box.past:not(.current) .slot-subject,
+html[data-ui-theme="bootstrap"] .slot-box.pausa:not(.current) .slot-subject {
+    color: var(--text-muted);
+}
+
+html[data-ui-theme="bootstrap"] .fs-root {
+    font-family: var(--font-sans);
+}

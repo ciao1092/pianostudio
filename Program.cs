@@ -705,6 +705,26 @@ internal class Program
             return Results.File(filePath, "text/css");
         });
 
+        app.MapGet("/bootstrap.css", () =>
+        {
+            var filePath = Path.Combine(
+                app.Environment.ContentRootPath,
+                "static",
+                "bootstrap.css");
+
+            return Results.File(filePath, "text/css");
+        });
+
+        app.MapGet("/appearance-init.js", () =>
+        {
+            var filePath = Path.Combine(
+                app.Environment.ContentRootPath,
+                "static",
+                "appearance-init.js");
+
+            return Results.File(filePath, "application/javascript");
+        });
+
         // // app.MapGet("/pianostudio/login", () =>
         // //     Results.Challenge(
         // //         new AuthenticationProperties
