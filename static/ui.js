@@ -121,13 +121,17 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_COLOR_MODES = ["auto", "light", "dark"];
-    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2", "material2"];
+    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2", "material3"];
     let appearanceModal = null;
     let appearanceReturnFocus = null;
 
     function readAppearanceValue(key, valid, fallback) {
         try {
-            const value = window.localStorage.getItem(key);
+            let value = window.localStorage.getItem(key);
+            if (key === UI_THEME_KEY && value === "material2") {
+                value = "material3";
+                window.localStorage.setItem(key, value);
+            }
             return valid.includes(value) ? value : fallback;
         } catch (error) {
             return fallback;
@@ -280,10 +284,10 @@
                             </span>
                         </label>
                         <label class="appearance-choice">
-                            <input type="radio" name="appearanceUiTheme" value="material2" />
+                            <input type="radio" name="appearanceUiTheme" value="material3" />
                             <span>
-                                <strong>Material UI 2</strong>
-                                <small>Aspetto ispirato a Material UI 2</small>
+                                <strong>Material 3</strong>
+                                <small>Aspetto Material Design 3</small>
                             </span>
                         </label>
                     </div>
