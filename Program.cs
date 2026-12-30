@@ -705,16 +705,6 @@ internal class Program
             return Results.File(filePath, "text/css");
         });
 
-        app.MapGet("/bootstrap.css", () =>
-        {
-            var filePath = Path.Combine(
-                app.Environment.ContentRootPath,
-                "static",
-                "bootstrap.css");
-
-            return Results.File(filePath, "text/css");
-        });
-
         app.MapGet("/appearance-init.js", () =>
         {
             var filePath = Path.Combine(
@@ -723,16 +713,6 @@ internal class Program
                 "appearance-init.js");
 
             return Results.File(filePath, "application/javascript");
-        });
-
-        app.MapGet("/bootstrap2.css", () =>
-        {
-            var filePath = Path.Combine(
-                app.Environment.ContentRootPath,
-                "static",
-                "bootstrap2.css");
-
-            return Results.File(filePath, "text/css");
         });
 
         // // app.MapGet("/pianostudio/login", () =>

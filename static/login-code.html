@@ -2,10 +2,23 @@
 <html lang="it" data-theme-mode="auto" data-ui-theme="bootstrap">
 
 <head>
-    <script src="appearance-init.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accesso Nextcloud - Piano di studio</title>
+    <script>
+        (() => {
+            try {
+                const mode = localStorage.getItem("pianostudio.colorMode");
+                if (["auto", "light", "dark"].includes(mode)) {
+                    document.documentElement.dataset.themeMode = mode;
+                }
+                const theme = localStorage.getItem("pianostudio.uiTheme");
+                if (["classic", "bootstrap", "bootstrap2"].includes(theme)) {
+                    document.documentElement.dataset.uiTheme = theme;
+                }
+            } catch (error) {}
+        })();
+    </script>
 
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="manifest" href="manifest.json" />
