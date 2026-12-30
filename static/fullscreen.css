@@ -338,36 +338,36 @@ html[data-ui-theme="classic"] .fs-root {
 }
 
 /* Bootstrap 5 / Bootstrap 2 fullscreen dashboard */
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-root {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-root {
     background-color: var(--bg);
     background-image: none;
     color: var(--text);
     font-family: var(--font-sans);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-header {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-header {
     border-bottom: 1px solid var(--border);
     padding: 1.35em 2.75em 1em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-app-title {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-app-title {
     color: var(--text);
     font-weight: 700;
     letter-spacing: -0.015em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-date {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-date {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-clock {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-clock {
     font-family: var(--font-sans);
     color: var(--accent);
     font-weight: 700;
     letter-spacing: 0;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card {
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     background-color: var(--surface);
@@ -375,7 +375,7 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card {
     color: var(--text);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current {
     background-color: var(--current-bg);
     border-color: var(--current-border);
     border-left: 0.5em solid var(--accent);
@@ -383,134 +383,134 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-c
     margin-bottom: 1em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-next {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-next {
     padding: 1.125em 1.75em;
     margin-bottom: 0.875em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-after {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-after {
     padding: 0.875em 1.5em;
     background-color: var(--surface-2);
     border-color: var(--border);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa {
     background-color: var(--pause-bg);
     border-color: var(--pause-border);
     border-left-color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-label {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-label {
     color: var(--text-muted);
     font-weight: 700;
     letter-spacing: 0.08em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current .fs-label {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current .fs-label {
     color: var(--accent);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-label {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-label {
     color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-cur-subject {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-cur-subject {
     color: var(--accent);
     font-weight: 700;
     letter-spacing: -0.02em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-cur-subject.subject-accent,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-next-subject.subject-accent,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-after-subject.subject-accent {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-cur-subject.subject-accent,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-next-subject.subject-accent,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-after-subject.subject-accent {
     color: var(--subject-color);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-cur-subject.fs-empty,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-next-subject.fs-empty {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-cur-subject.fs-empty,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-next-subject.fs-empty {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-cur-topic {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-cur-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-cur-range,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-remaining-caption {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-cur-range,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-remaining-caption {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-remaining-value {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-remaining-value {
     color: var(--accent);
     font-weight: 700;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-progress {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-progress {
     border-radius: 999px;
     background-color: var(--track);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-progress-fill {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-progress-fill {
     background-color: var(--accent);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-cur-subject,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-remaining-value {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-cur-subject,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-remaining-value {
     color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-cur-topic {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-cur-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-cur-range,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-remaining-caption {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-cur-range,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-remaining-caption {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-card.fs-current.fs-pausa .fs-progress-fill {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-card.fs-current.fs-pausa .fs-progress-fill {
     background-color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-next-subject {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-next-subject {
     color: var(--text);
     font-weight: 600;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-next-topic {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-next-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-next-range {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-next-range {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-after-subject {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-after-subject {
     color: var(--text);
     font-weight: 600;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-after-topic {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-after-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-after-range {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-after-range {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-banner {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-banner {
     border-radius: 0.5rem;
     border-color: var(--danger-border);
     background-color: var(--danger-soft);
     color: var(--danger);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-status,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-hint {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-status,
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-hint {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"]) .fs-hint kbd {
+html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material2"]) .fs-hint kbd {
     padding: 0.1em 0.35em;
     border: 1px solid var(--border);
     border-radius: 0.25rem;
@@ -534,5 +534,62 @@ html[data-ui-theme="bootstrap2"] .fs-progress {
 }
 
 html[data-ui-theme="bootstrap2"] .fs-progress-fill {
+    border-radius: 2px;
+}
+
+
+/* Material UI 2 fullscreen dashboard refinements */
+html[data-ui-theme="material2"] .fs-header {
+    background-color: var(--surface);
+    border-bottom: 0;
+    box-shadow: var(--m2-elevation-4);
+}
+
+html[data-ui-theme="material2"] .fs-card {
+    border: 0;
+    border-radius: 4px;
+    box-shadow: var(--m2-elevation-4);
+}
+
+html[data-ui-theme="material2"] .fs-card.fs-current {
+    border: 0;
+    border-left: 0.375em solid var(--accent);
+    box-shadow: var(--m2-elevation-8);
+}
+
+html[data-ui-theme="material2"] .fs-card.fs-current.fs-pausa {
+    border-left-color: var(--pause);
+}
+
+html[data-ui-theme="material2"] .fs-card.fs-next {
+    border: 0;
+    box-shadow: var(--m2-elevation-2);
+}
+
+html[data-ui-theme="material2"] .fs-card.fs-after {
+    border: 0;
+    background-color: var(--surface-2);
+    box-shadow: none;
+}
+
+html[data-ui-theme="material2"] .fs-label {
+    font-weight: 500;
+    letter-spacing: 0.08333em;
+    text-transform: uppercase;
+}
+
+html[data-ui-theme="material2"] .fs-progress {
+    border-radius: 2px;
+}
+
+html[data-ui-theme="material2"] .fs-progress-fill {
+    border-radius: 2px;
+}
+
+html[data-ui-theme="material2"] .fs-banner {
+    border-radius: 4px;
+}
+
+html[data-ui-theme="material2"] .fs-hint kbd {
     border-radius: 2px;
 }

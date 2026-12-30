@@ -121,7 +121,7 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_COLOR_MODES = ["auto", "light", "dark"];
-    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2"];
+    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2", "material2"];
     let appearanceModal = null;
     let appearanceReturnFocus = null;
 
@@ -277,6 +277,13 @@
                             <span>
                                 <strong>Bootstrap 2</strong>
                                 <small>Aspetto classico ispirato a Bootstrap 2</small>
+                            </span>
+                        </label>
+                        <label class="appearance-choice">
+                            <input type="radio" name="appearanceUiTheme" value="material2" />
+                            <span>
+                                <strong>Material UI 2</strong>
+                                <small>Aspetto ispirato a Material UI 2</small>
                             </span>
                         </label>
                     </div>

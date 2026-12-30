@@ -13,7 +13,7 @@
                     document.documentElement.dataset.themeMode = mode;
                 }
                 const theme = localStorage.getItem("pianostudio.uiTheme");
-                if (["classic", "bootstrap", "bootstrap2"].includes(theme)) {
+                if (["classic", "bootstrap", "bootstrap2", "material2"].includes(theme)) {
                     document.documentElement.dataset.uiTheme = theme;
                 }
             } catch (error) {}

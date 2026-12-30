@@ -4,7 +4,7 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_MODES = ["auto", "light", "dark"];
-    const VALID_THEMES = ["classic", "bootstrap", "bootstrap2"];
+    const VALID_THEMES = ["classic", "bootstrap", "bootstrap2", "material2"];
 
     function readValue(key, valid, fallback) {
         try {
