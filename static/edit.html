@@ -356,6 +356,9 @@
                             @click="applyDuration(90)">1 h 30</button>
                         <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 120 }"
                             @click="applyDuration(120)">2 ore</button>
+                        <button type="button" class="chip" :class="{ 'chip-active': durationPreset === 'next' }"
+                            :disabled="!nextSlotForDraft()" :title="nextSlotOptionTitle()"
+                            @click="applyDurationUntilNext()">Fino al prossimo slot</button>
                     </div>
                     <div class="duration-current-row" x-show="draftDurationMinutes() !== null">
                         <label for="draft-duration">Durata attuale:</label>
@@ -671,10 +674,10 @@
                 };
                 this.setDraftDateTime("start", new Date(slot.startDateTime));
                 this.setDraftDateTime("end", new Date(slot.endDateTime));
-                const minutes = Math.round(
-                    (new Date(slot.endDateTime) - new Date(slot.startDateTime)) / 60000,
+                this.durationPreset = this.durationPresetFor(
+                    this.getDraftDateTime("start"),
+                    this.getDraftDateTime("end"),
                 );
-                this.durationPreset = [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
                 this.syncDurationInput();
                 this.openModal();
             },
@@ -711,6 +714,48 @@
                 const errors = { ...this.errors };
                 delete errors[field];
                 this.errors = errors;
+            },
+            nextSlotAfter(start) {
+                if (!start) return null;
+                const dayKey = start.toDateString();
+                return this.slots
+                    .filter(slot => !slot.deleted && slot.id !== this.editingId)
+                    .map(slot => ({ slot, startDate: new Date(slot.startDateTime) }))
+                    .filter(item => !Number.isNaN(item.startDate.getTime()) &&
+                        item.startDate > start && item.startDate.toDateString() === dayKey)
+                    .sort((a, b) => a.startDate - b.startDate)[0]?.slot ?? null;
+            },
+            nextSlotForDraft() {
+                const start = this.getDraftDateTime("start") || this.defaultStartDate();
+                return this.nextSlotAfter(start);
+            },
+            nextSlotOptionTitle() {
+                return this.nextSlotForDraft()
+                    ? "Imposta la fine all'inizio del prossimo slot di questa giornata"
+                    : "Nessuno slot successivo in questa giornata";
+            },
+            durationPresetFor(start, end) {
+                if (!start || !end || end <= start) return null;
+                const next = this.nextSlotAfter(start);
+                if (next && new Date(next.startDateTime).getTime() === end.getTime()) {
+                    return "next";
+                }
+                const minutes = Math.round((end - start) / 60000);
+                return [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
+            },
+            applyDurationUntilNext() {
+                let start = this.getDraftDateTime("start");
+                if (!start) {
+                    start = this.defaultStartDate();
+                    this.setDraftDateTime("start", start);
+                }
+                const next = this.nextSlotAfter(start);
+                if (!next) return;
+                this.setDraftDateTime("end", new Date(next.startDateTime));
+                this.durationPreset = "next";
+                this.syncDurationInput();
+                this.clearError("start");
+                this.clearError("end");
             },
             applyDuration(minutes) {
                 let start = this.getDraftDateTime("start");
@@ -786,7 +831,7 @@
                 }
                 const end = new Date(start.getTime() + minutes * 60000);
                 this.setDraftDateTime("end", end);
-                this.durationPreset = [30, 45, 60, 90, 120].includes(minutes) ? minutes : null;
+                this.durationPreset = this.durationPresetFor(start, end);
                 this.clearError("start");
                 this.clearError("end");
             },
@@ -813,8 +858,23 @@
                 }
 
                 if (which === "end") {
-                    // The end was typed/set by hand: no longer tied to a preset
-                    this.durationPreset = null;
+                    this.durationPreset = this.durationPresetFor(
+                        this.getDraftDateTime("start"),
+                        this.getDraftDateTime("end"),
+                    );
+                    this.syncDurationInput();
+                    return;
+                }
+
+                const start = this.getDraftDateTime("start", event?.target ? { part, value: this.draft[`${which}${part === "date" ? "Date" : "Time"}`] } : null);
+
+                if (this.durationPreset === "next") {
+                    const next = this.nextSlotAfter(start);
+                    if (start && next) {
+                        this.setDraftDateTime("end", new Date(next.startDateTime));
+                    } else {
+                        this.durationPreset = null;
+                    }
                     this.syncDurationInput();
                     return;
                 }
@@ -824,7 +884,6 @@
                     this.syncDurationInput();
                     return;
                 }
-                const start = this.getDraftDateTime("start", event?.target ? { part, value: this.draft[`${which}${part === "date" ? "Date" : "Time"}`] } : null);
                 if (!start) return;
                 const end = new Date(start.getTime() + this.durationPreset * 60000);
                 this.setDraftDateTime("end", end);
