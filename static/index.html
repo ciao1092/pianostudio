@@ -118,7 +118,7 @@
                     </svg>
                 </button>
                 <input type="date" id="selectedDate" class="date-picker-native" x-ref="dateInput"
-                    x-model="selectedDate" @change="filterSlots()" aria-hidden="true" tabindex="-1" />
+                    x-model="selectedDate" @change="pastExpanded = false; filterSlots()" aria-hidden="true" tabindex="-1" />
             </div>
 
             <div class="page-toolbar-right">
@@ -138,10 +138,17 @@
         <template x-if="displayedSlots.length > 0">
         <div class="day-timeline"
             :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount};`">
-            <div class="timeline-hours" aria-hidden="true">
+            <div class="timeline-hours">
                 <template x-for="row in timelineRows" :key="row.key">
-                    <div class="timeline-hour-cell" :class="{ 'is-gap': row.type === 'gap' }"
-                        :title="row.title || null">
+                    <div class="timeline-hour-cell"
+                        :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast }"
+                        :title="row.title || null"
+                        :role="row.togglePast ? 'button' : null"
+                        :tabindex="row.togglePast ? 0 : null"
+                        :aria-label="row.ariaLabel || null"
+                        @click="row.togglePast && togglePastSection()"
+                        @keydown.enter.prevent="row.togglePast && togglePastSection()"
+                        @keydown.space.prevent="row.togglePast && togglePastSection()">
                         <span x-text="row.label"></span>
                     </div>
                 </template>
@@ -149,26 +156,21 @@
 
             <div class="timeline-board">
                 <template x-for="row in timelineRows" :key="`guide-${row.key}`">
-                    <div class="timeline-guide" :class="{ 'is-gap': row.type === 'gap' }"
-                        :style="`top: ${row.top}; height: ${row.height};`"></div>
+                    <div class="timeline-guide"
+                        :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast }"
+                        :style="`top: ${row.top}; height: ${row.height};`"
+                        @click="row.togglePast && togglePastSection()"></div>
                 </template>
 
-                <template x-for="slot in displayedSlots" :key="slot.id">
+                <template x-for="slot in timelineSlots" :key="slot.id">
                     <div :id="`main-slot-${slot.id}`" class="slot-box" :class="{
                             'current': isCurrentSlot(slot),
                             'pausa': isPausa(slot),
                             'past': isToday() && isPastSlot(slot),
-                            'past-expanded': isPastExpanded(slot),
                             'overlap': slot.columns > 1,
                             'compact': slot.compact,
                             'subject-accent': !isPausa(slot)
-                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`"
-                        :role="isToday() && isPastSlot(slot) ? 'button' : null"
-                        :tabindex="isToday() && isPastSlot(slot) ? 0 : null"
-                        :aria-expanded="isToday() && isPastSlot(slot) ? isPastExpanded(slot).toString() : null"
-                        @click="togglePastSlot(slot)"
-                        @keydown.enter.prevent="togglePastSlot(slot)"
-                        @keydown.space.prevent="togglePastSlot(slot)">
+                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`">
                         <div>
                             <div class="slot-subject" x-text="slot.materia"></div>
 
@@ -353,7 +355,8 @@
                 timelineMapping: [],
                 timelineNowTop: "0px",
                 timelineHourKey: "",
-                expandedPastIds: {},
+                timelineSlots: [],
+                pastExpanded: false,
 
                 // Fullscreen "Adesso" dashboard
                 isFullscreen: false,
@@ -527,6 +530,17 @@
                     this.rebuildTimeline();
                 },
 
+                timelineKey() {
+                    const hour = this.isToday() ? this.now.getHours() : "x";
+                    const pastIds = this.isToday()
+                        ? this.displayedSlots
+                            .filter(slot => this.isPastSlot(slot))
+                            .map(slot => slot.id)
+                            .join(",")
+                        : "";
+                    return `${this.selectedDate}|${hour}|${this.pastExpanded ? "1" : "0"}|${pastIds}`;
+                },
+
                 rebuildTimeline() {
                     const parts = (this.selectedDate || "").split("-").map(Number);
                     const day = parts.length === 3 && !parts.some(Number.isNaN)
@@ -534,8 +548,15 @@
                         : new Date();
                     const dayStartMs = day.getTime();
                     const expanded = Array(24).fill(false);
+                    const hasPastSection = this.isToday() &&
+                        this.displayedSlots.some(slot => this.isPastSlot(slot));
+                    const layoutSlots = hasPastSection && !this.pastExpanded
+                        ? this.displayedSlots.filter(slot => !this.isPastSlot(slot))
+                        : this.displayedSlots;
 
-                    for (const slot of this.displayedSlots) {
+                    this.timelineSlots = layoutSlots;
+
+                    for (const slot of layoutSlots) {
                         const start = new Date(slot.startDateTime);
                         const end = new Date(slot.endDateTime);
                         const startMinutes = (start.getTime() - dayStartMs) / 60000;
@@ -565,6 +586,22 @@
                     let expandedBefore = 0;
                     let gapBefore = 0;
 
+                    if (hasPastSection && expanded[0]) {
+                        rows.push({
+                            key: "past-toggle",
+                            type: "gap",
+                            label: "...",
+                            togglePast: true,
+                            title: this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati",
+                            ariaLabel: this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati",
+                            startHour: 0,
+                            endHour: 0,
+                            top: `calc(var(--hour-height) * 0 + var(--gap-height) * 0)`,
+                            height: "var(--gap-height)",
+                        });
+                        gapBefore = 1;
+                    }
+
                     for (let h = 0; h < 24;) {
                         if (expanded[h]) {
                             mapping[h] = { expandedBefore, gapBefore };
@@ -584,6 +621,8 @@
                                 key: `gap-${h}-${end}`,
                                 type: "gap",
                                 label: "...",
+                                startHour: h,
+                                endHour: end,
                                 title: `${this.formatHourLabel(h)} – ${this.formatHourLabel(end)}`,
                                 top: `calc(var(--hour-height) * ${expandedBefore} + var(--gap-height) * ${gapBefore})`,
                                 height: "var(--gap-height)",
@@ -596,13 +635,22 @@
                         }
                     }
 
+                    if (hasPastSection && !expanded[0]) {
+                        const first = rows[0];
+                        if (first && first.type === "gap" && first.startHour === 0) {
+                            first.togglePast = true;
+                            first.title = this.pastExpanded ? "Nascondi slot terminati" : "Mostra slot terminati";
+                            first.ariaLabel = first.title;
+                        }
+                    }
+
                     this.timelineRows = rows;
                     this.timelineHourRowCount = expandedBefore;
                     this.timelineGapRowCount = gapBefore;
                     this.timelineMapping = mapping;
-                    this.timelineHourKey = `${this.selectedDate}|${this.isToday() ? this.now.getHours() : "x"}`;
+                    this.timelineHourKey = this.timelineKey();
 
-                    const items = this.displayedSlots
+                    const items = layoutSlots
                         .map(slot => ({
                             slot,
                             start: slot._startMinutes,
@@ -685,7 +733,7 @@
 
                     this.currentTime = this.now.toLocaleTimeString("it-IT");
 
-                    const hourKey = `${this.selectedDate}|${this.isToday() ? this.now.getHours() : "x"}`;
+                    const hourKey = this.timelineKey();
                     if (hourKey !== this.timelineHourKey) {
                         this.rebuildTimeline();
                     } else {
@@ -704,20 +752,12 @@
                     return this.now >= new Date(slot.endDateTime);
                 },
 
-                isPastExpanded(slot) {
-                    return !!(this.isToday() && this.isPastSlot(slot) &&
-                        this.expandedPastIds[slot.id]);
-                },
-
-                togglePastSlot(slot) {
-                    if (!this.isToday() || !this.isPastSlot(slot)) return;
-                    const next = { ...this.expandedPastIds };
-                    if (next[slot.id]) {
-                        delete next[slot.id];
-                    } else {
-                        next[slot.id] = true;
+                togglePastSection() {
+                    if (!this.isToday() || !this.displayedSlots.some(slot => this.isPastSlot(slot))) {
+                        return;
                     }
-                    this.expandedPastIds = next;
+                    this.pastExpanded = !this.pastExpanded;
+                    this.rebuildTimeline();
                 },
 
                 formatHourLabel(hour) {
@@ -773,6 +813,7 @@
                     const month = String(date.getMonth() + 1).padStart(2, "0");
                     const day = String(date.getDate()).padStart(2, "0");
                     this.selectedDate = `${year}-${month}-${day}`;
+                    this.pastExpanded = false;
                     this.filterSlots();
                 },
 
