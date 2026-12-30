@@ -138,11 +138,12 @@
 
         <template x-if="displayedSlots.length > 0">
         <div class="day-timeline"
-            :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount}; --timeline-min-height: ${timelineMinHeightPx}px;`">
+            :style="`--timeline-height: ${timelineHeightPx}px; --timeline-min-height: ${timelineMinHeightPx}px;`">
             <div class="timeline-hours">
                 <template x-for="row in timelineRows" :key="row.key">
                     <div class="timeline-hour-cell"
                         :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast }"
+                        :style="`height: ${row.heightPx}px;`"
                         :title="row.title || null"
                         :role="row.togglePast ? 'button' : null"
                         :tabindex="row.togglePast ? 0 : null"
@@ -153,13 +154,17 @@
                         <span x-text="row.label"></span>
                     </div>
                 </template>
+                <template x-for="tick in timelineSubTicks" :key="tick.key">
+                    <span class="timeline-subtick-label" :style="`top: ${tick.topPx}px;`"
+                        x-text="tick.label"></span>
+                </template>
             </div>
 
             <div class="timeline-board">
                 <template x-for="row in timelineRows" :key="`guide-${row.key}`">
                     <div class="timeline-guide"
                         :class="{ 'is-gap': row.type === 'gap', 'is-toggle': row.togglePast, 'is-expanded': row.toggleExpanded }"
-                        :style="`top: ${row.top}; height: ${row.height};`"
+                        :style="`top: ${row.topPx}px; height: ${row.heightPx}px;`"
                         @click="row.togglePast && togglePastSection()">
                         <span class="timeline-toggle-label" x-show="row.togglePast">
                             <span x-text="row.toggleLabel"></span>
@@ -370,10 +375,10 @@
                 userPictureFailed: false,
                 now: new Date(),
                 timelineRows: [],
-                timelineHourRowCount: 0,
-                timelineGapRowCount: 0,
+                timelineSubTicks: [],
+                timelineBlocks: [],
+                timelineHeightPx: 0,
                 timelineMinHeightPx: 0,
-                timelineMapping: [],
                 timelineNowTop: "0px",
                 timelineHourKey: "",
                 timelineSlots: [],
@@ -640,6 +645,7 @@
                         expanded[Math.min(23, Math.floor(nowMinutes / 60))] = true;
                     }
 
+                    const { hourHeight, gapHeight } = this.timelineMetrics();
                     const rows = [];
                     const mapping = Array.from({ length: 24 }, () => ({
                         expandedBefore: 0,
@@ -660,8 +666,6 @@
                             ariaLabel: pastToggleAria,
                             startHour: 0,
                             endHour: 0,
-                            top: `calc(var(--hour-height) * 0 + var(--gap-height) * 0)`,
-                            height: "var(--gap-height)",
                         });
                         gapBefore = 1;
                     }
@@ -672,9 +676,8 @@
                             rows.push({
                                 key: `hour-${h}`,
                                 type: "hour",
+                                hour: h,
                                 label: this.formatHourLabel(h),
-                                top: `calc(var(--hour-height) * ${expandedBefore} + var(--gap-height) * ${gapBefore})`,
-                                height: "var(--hour-height)",
                             });
                             expandedBefore++;
                             h++;
@@ -688,8 +691,6 @@
                                 startHour: h,
                                 endHour: end,
                                 title: `${this.formatHourLabel(h)} – ${this.formatHourLabel(end)}`,
-                                top: `calc(var(--hour-height) * ${expandedBefore} + var(--gap-height) * ${gapBefore})`,
-                                height: "var(--gap-height)",
                             });
                             for (let g = h; g < end; g++) {
                                 mapping[g] = { expandedBefore, gapBefore };
@@ -710,13 +711,116 @@
                         }
                     }
 
-                    this.timelineRows = rows;
-                    this.timelineHourRowCount = expandedBefore;
-                    this.timelineGapRowCount = gapBefore;
-                    this.timelineMapping = mapping;
                     this.timelineHourKey = this.timelineKey();
 
-                    const { hourHeight, gapHeight } = this.timelineMetrics();
+                    const baseTimeToY = (minutes) => {
+                        const clamped = Math.max(0, Math.min(1440, minutes));
+                        const hour = Math.min(23, Math.floor(clamped / 60));
+                        const map = mapping[hour] || { expandedBefore: 0, gapBefore: 0 };
+                        const fraction = (clamped - hour * 60) / 60;
+                        return (map.expandedBefore + fraction) * hourHeight + map.gapBefore * gapHeight;
+                    };
+
+                    const blocks = [];
+                    for (let h = 0; h < 24;) {
+                        if (!expanded[h]) {
+                            h++;
+                            continue;
+                        }
+                        const startHour = h;
+                        while (h < 24 && expanded[h]) h++;
+                        const endHour = h;
+                        const startY = baseTimeToY(startHour * 60);
+                        const anchors = [{ time: startHour * 60, y: startY }];
+                        for (let hour = startHour + 1; hour <= endHour; hour++) {
+                            anchors.push({
+                                time: hour * 60,
+                                y: startY + (hour - startHour) * hourHeight,
+                            });
+                        }
+                        blocks.push({
+                            startTime: startHour * 60,
+                            endTime: endHour * 60,
+                            anchors,
+                        });
+                    }
+
+                    const blockTimeToY = (minutes) => {
+                        const t = Math.max(0, Math.min(1440, minutes));
+                        for (const block of blocks) {
+                            if (t < block.startTime) return block.anchors[0]?.y ?? 0;
+                            if (t <= block.endTime) {
+                                const anchors = block.anchors;
+                                if (!anchors.length) return 0;
+                                if (t <= anchors[0].time) return anchors[0].y;
+                                for (let i = 1; i < anchors.length; i++) {
+                                    const a = anchors[i - 1];
+                                    const b = anchors[i];
+                                    if (t <= b.time) {
+                                        if (b.time <= a.time) return b.y;
+                                        const fraction = (t - a.time) / (b.time - a.time);
+                                        return a.y + (b.y - a.y) * fraction;
+                                    }
+                                }
+                                return anchors[anchors.length - 1].y;
+                            }
+                        }
+                        const last = blocks[blocks.length - 1];
+                        return last ? last.anchors[last.anchors.length - 1].y : 0;
+                    };
+
+                    const shiftLaterAnchors = (blockIndex, anchorIndex, delta) => {
+                        const block = blocks[blockIndex];
+                        for (let i = anchorIndex; i < block.anchors.length; i++) {
+                            block.anchors[i].y += delta;
+                        }
+                        for (let b = blockIndex + 1; b < blocks.length; b++) {
+                            for (const anchor of blocks[b].anchors) {
+                                anchor.y += delta;
+                            }
+                        }
+                    };
+
+                    const addExpansion = (time, delta) => {
+                        if (!(delta > 0)) return;
+                        const blockIndex = blocks.findIndex(
+                            block => time >= block.startTime && time <= block.endTime
+                        );
+                        if (blockIndex === -1) return;
+                        const anchors = blocks[blockIndex].anchors;
+                        const exactIndex = anchors.findIndex(
+                            anchor => Math.abs(anchor.time - time) < 1e-6
+                        );
+                        if (exactIndex !== -1) {
+                            shiftLaterAnchors(blockIndex, exactIndex, delta);
+                            return;
+                        }
+                        const insertAt = anchors.findIndex(anchor => anchor.time > time);
+                        if (insertAt === -1) {
+                            shiftLaterAnchors(blockIndex, anchors.length, delta);
+                            return;
+                        }
+                        const prev = anchors[insertAt - 1];
+                        const next = anchors[insertAt];
+                        let y0;
+                        if (prev && next && next.time !== prev.time) {
+                            y0 = prev.y + (next.y - prev.y) * (time - prev.time) / (next.time - prev.time);
+                        } else if (prev) {
+                            y0 = prev.y;
+                        } else {
+                            y0 = 0;
+                        }
+                        anchors.splice(insertAt, 0, { time, y: y0 + delta });
+                        for (let i = insertAt + 1; i < anchors.length; i++) {
+                            anchors[i].y += delta;
+                        }
+                        for (let b = blockIndex + 1; b < blocks.length; b++) {
+                            for (const anchor of blocks[b].anchors) {
+                                anchor.y += delta;
+                            }
+                        }
+                    };
+
                     const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
                     const minCardHeightPx = 1.35 * rootFontSize;
                     const verticalGapPx = 4;
@@ -724,94 +828,159 @@
 
                     const items = layoutSlots
                         .map(slot => {
-                            const startHour = Math.min(23, Math.floor(slot._startMinutes / 60));
-                            const startFraction = (slot._startMinutes - startHour * 60) / 60;
-                            const map = mapping[startHour] || { expandedBefore: 0, gapBefore: 0 };
                             const durationHours = Math.max(
                                 1 / 60,
                                 (slot._endMinutes - slot._startMinutes) / 60
                             );
-                            const rawTopPx = (map.expandedBefore + startFraction) * hourHeight +
-                                map.gapBefore * gapHeight;
-                            const rawDurationPx = durationHours * hourHeight;
-                            const topPx = rawTopPx + verticalGapPx;
-                            const heightPx = Math.max(
-                                minCardHeightPx,
-                                rawDurationPx - verticalGapPx * 2
-                            );
                             return {
                                 slot,
-                                topPx: roundPx(topPx),
-                                heightPx: roundPx(heightPx),
-                                bottomPx: roundPx(topPx + heightPx),
+                                start: slot._startMinutes,
+                                end: slot._endMinutes,
+                                rawHeightPx: durationHours * hourHeight,
                                 compact: durationHours < 1,
                             };
                         })
-                        .sort((a, b) => a.topPx - b.topPx || b.heightPx - a.heightPx);
+                        .sort((a, b) => a.start - b.start || b.end - a.end);
 
+                    const subTicks = [];
+                    let previousMaxBottomPx = -Infinity;
                     let maxBottomPx = 0;
                     let index = 0;
                     while (index < items.length) {
                         const cluster = [];
-                        let clusterMaxBottomPx = -Infinity;
+                        let clusterEnd = items[index].end;
                         let next = index;
-                        while (next < items.length) {
-                            const item = items[next];
-                            if (next > index &&
-                                item.topPx >= clusterMaxBottomPx + verticalGapPx) {
-                                break;
-                            }
-                            cluster.push(item);
-                            clusterMaxBottomPx = Math.max(clusterMaxBottomPx, item.bottomPx);
+                        while (next < items.length &&
+                            (next === index || items[next].start < clusterEnd)) {
+                            cluster.push(items[next]);
+                            clusterEnd = Math.max(clusterEnd, items[next].end);
                             next++;
                         }
 
-                        const columnBottoms = [];
+                        const columnEnds = [];
                         for (const item of cluster) {
-                            let column = columnBottoms.findIndex(
-                                lastBottom => lastBottom + verticalGapPx <= item.topPx
-                            );
+                            let column = columnEnds.findIndex(lastEnd => lastEnd <= item.start);
                             if (column === -1) {
-                                column = columnBottoms.length;
-                                columnBottoms.push(item.bottomPx);
+                                column = columnEnds.length;
+                                columnEnds.push(item.end);
                             } else {
-                                columnBottoms[column] = item.bottomPx;
+                                columnEnds[column] = item.end;
                             }
                             item.column = column;
                         }
 
-                        const totalColumns = Math.max(1, columnBottoms.length);
+                        const totalColumns = Math.max(1, columnEnds.length);
+                        const earliestStart = cluster[0].start;
+                        let earliestAnchorY = blockTimeToY(earliestStart);
+                        if (Number.isFinite(previousMaxBottomPx) && earliestAnchorY < previousMaxBottomPx) {
+                            const delta = previousMaxBottomPx - earliestAnchorY;
+                            addExpansion(earliestStart, delta);
+                            earliestAnchorY = blockTimeToY(earliestStart);
+                            const tickMinute = Math.round(earliestStart);
+                            if (tickMinute % 60 !== 0 && !subTicks.some(tick => tick.time === tickMinute)) {
+                                subTicks.push({
+                                    key: `subtick-${tickMinute}`,
+                                    time: tickMinute,
+                                    topPx: roundPx(earliestAnchorY + verticalGapPx),
+                                    label: this.formatTimeLabel(tickMinute),
+                                });
+                            }
+                        }
+
+                        let clusterMaxBottomPx = -Infinity;
                         for (const item of cluster) {
-                            item.slot.topPx = item.topPx;
-                            item.slot.heightPx = item.heightPx;
+                            const anchorY = blockTimeToY(item.start);
+                            const topPx = anchorY + verticalGapPx;
+                            const heightPx = Math.max(
+                                minCardHeightPx,
+                                item.rawHeightPx - verticalGapPx * 2
+                            );
+                            const bottomPx = topPx + heightPx;
+                            item.slot.topPx = roundPx(topPx);
+                            item.slot.heightPx = roundPx(heightPx);
                             item.slot.column = item.column;
                             item.slot.columns = totalColumns;
                             item.slot.compact = item.compact;
-                            maxBottomPx = Math.max(maxBottomPx, item.bottomPx);
+                            clusterMaxBottomPx = Math.max(clusterMaxBottomPx, bottomPx);
+                            maxBottomPx = Math.max(maxBottomPx, bottomPx);
                         }
+                        previousMaxBottomPx = clusterMaxBottomPx;
                         index = next;
                     }
 
+                    let previousBottomPx = 0;
+                    for (let r = 0; r < rows.length; r++) {
+                        const row = rows[r];
+                        if (row.type === "hour") {
+                            const topPx = blockTimeToY(row.hour * 60);
+                            const bottomPx = blockTimeToY((row.hour + 1) * 60);
+                            row.topPx = roundPx(topPx);
+                            row.heightPx = roundPx(Math.max(1, bottomPx - topPx));
+                        } else {
+                            const topPx = previousBottomPx;
+                            let nextHourRow = null;
+                            for (let k = r + 1; k < rows.length; k++) {
+                                if (rows[k].type === "hour") {
+                                    nextHourRow = rows[k];
+                                    break;
+                                }
+                            }
+                            let bottomPx;
+                            if (nextHourRow) {
+                                bottomPx = blockTimeToY(nextHourRow.hour * 60);
+                            } else {
+                                bottomPx = topPx + gapHeight;
+                            }
+                            row.topPx = roundPx(topPx);
+                            row.heightPx = roundPx(Math.max(1, bottomPx - topPx));
+                        }
+                        previousBottomPx = row.topPx + row.heightPx;
+                    }
+
+                    this.timelineRows = rows;
+                    this.timelineSubTicks = subTicks;
+                    this.timelineBlocks = blocks;
+                    this.timelineHeightPx = roundPx(Math.max(previousBottomPx, 0));
                     this.timelineMinHeightPx = layoutSlots.length
                         ? Math.ceil(maxBottomPx + verticalGapPx)
                         : 0;
                     this.updateTimelineNowTop();
                 },
 
+                timeToY(minutes) {
+                    const blocks = this.timelineBlocks || [];
+                    if (!blocks.length) return 0;
+                    const t = Math.max(0, Math.min(1440, minutes));
+                    for (const block of blocks) {
+                        if (t < block.startTime) return block.anchors[0]?.y ?? 0;
+                        if (t <= block.endTime) {
+                            const anchors = block.anchors;
+                            if (!anchors.length) return 0;
+                            if (t <= anchors[0].time) return anchors[0].y;
+                            for (let i = 1; i < anchors.length; i++) {
+                                const a = anchors[i - 1];
+                                const b = anchors[i];
+                                if (t <= b.time) {
+                                    if (b.time <= a.time) return b.y;
+                                    const fraction = (t - a.time) / (b.time - a.time);
+                                    return a.y + (b.y - a.y) * fraction;
+                                }
+                            }
+                            return anchors[anchors.length - 1].y;
+                        }
+                    }
+                    const last = blocks[blocks.length - 1];
+                    return last ? last.anchors[last.anchors.length - 1].y : 0;
+                },
+
                 updateTimelineNowTop() {
-                    if (!this.isToday() || !this.timelineMapping.length) {
+                    if (!this.isToday() || !this.timelineBlocks.length) {
                         this.timelineNowTop = "0px";
                         return;
                     }
-                    const hour = this.now.getHours();
-                    const map = this.timelineMapping[hour];
-                    if (!map) {
-                        this.timelineNowTop = "0px";
-                        return;
-                    }
-                    const fraction = (this.now.getMinutes() * 60 + this.now.getSeconds()) / 3600;
-                    this.timelineNowTop =
-                        `calc(var(--hour-height) * ${map.expandedBefore + fraction} + var(--gap-height) * ${map.gapBefore})`;
+                    const minutes = this.now.getHours() * 60 +
+                        this.now.getMinutes() + this.now.getSeconds() / 60;
+                    this.timelineNowTop = `${Math.round(this.timeToY(minutes) * 100) / 100}px`;
                 },
 
                 update() {
@@ -855,6 +1024,13 @@
 
                 formatHourLabel(hour) {
                     return `${String(hour).padStart(2, "0")}:00`;
+                },
+
+                formatTimeLabel(minutes) {
+                    const total = Math.max(0, Math.min(1439, Math.round(minutes)));
+                    const hours = Math.floor(total / 60);
+                    const mins = total % 60;
+                    return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
                 },
 
                 formatCurrentTimeShort() {

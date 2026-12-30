@@ -65,13 +65,26 @@
 
 .timeline-hours,
 .timeline-board {
-    height: calc(var(--hour-height) * var(--expanded-hours, 24) + var(--gap-height) * var(--gap-hours, 0));
+    height: var(--timeline-height, auto);
     min-height: var(--timeline-min-height, 0px);
 }
 
 .timeline-hours {
+    position: relative;
     display: flex;
     flex-direction: column;
+}
+
+.timeline-subtick-label {
+    position: absolute;
+    right: 0.55rem;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 .timeline-hour-cell {
@@ -548,6 +561,11 @@
 
     .timeline-hour-cell.is-gap {
         padding-right: 0.35rem;
+    }
+
+    .timeline-subtick-label {
+        right: 0.4rem;
+        font-size: 0.64rem;
     }
 
     .timeline-board .slot-box.overlap {
