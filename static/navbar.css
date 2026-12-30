@@ -152,6 +152,11 @@
     box-shadow: var(--shadow-lg);
 }
 
+.app-bar-right .user-menu-panel {
+    left: auto;
+    right: 0;
+}
+
 .user-menu-logout {
     margin: 0;
 }

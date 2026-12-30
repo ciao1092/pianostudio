@@ -29,6 +29,23 @@
 
         <div class="app-bar" x-show="user" x-cloak>
             <div class="app-bar-left">
+                <a href="edit" class="button"><button type="button">Modifica</button></a>
+                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
+            </div>
+
+            <div class="app-bar-right">
+                <div class="date-picker">
+                    <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()"
+                        aria-label="Seleziona giorno" />
+                </div>
+                <template x-if="isToday()">
+                    <button type="button" class="toggle-ended"
+                        @click="showPastSlots = !showPastSlots; filterSlots()"
+                        :aria-pressed="showPastSlots.toString()">
+                        <span x-text="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"></span>
+                    </button>
+                </template>
+                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
                 <details class="user-menu">
                     <summary class="user-menu-trigger">
                         <span class="avatar" aria-hidden="true">
@@ -70,23 +87,6 @@
                         </form>
                     </div>
                 </details>
-                <a href="edit" class="button"><button type="button">Modifica</button></a>
-                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
-            </div>
-
-            <div class="app-bar-right">
-                <div class="date-picker">
-                    <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()"
-                        aria-label="Seleziona giorno" />
-                </div>
-                <template x-if="isToday()">
-                    <button type="button" class="toggle-ended"
-                        @click="showPastSlots = !showPastSlots; filterSlots()"
-                        :aria-pressed="showPastSlots.toString()">
-                        <span x-text="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"></span>
-                    </button>
-                </template>
-                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
             </div>
         </div>
 
