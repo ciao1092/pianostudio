@@ -161,7 +161,7 @@
 
     function renderUser(user) {
         if (!user) return;
-        $("navbar").hidden = false;
+        $("header-actions").hidden = false;
         const displayName = (user.fullName || "").trim() || (user.userName || "").trim();
         $("user-name").textContent = displayName;
         $("user-local").hidden = !user.local;
@@ -751,6 +751,25 @@
         $("range-apply").addEventListener("click", () => {
             const range = readCustomRange();
             if (range) applyRange(range);
+        });
+
+        $("fullscreen-btn").addEventListener("click", async () => {
+            const fsElement = document.fullscreenElement || document.webkitFullscreenElement;
+            try {
+                if (fsElement) {
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                    if (exit) await exit.call(document);
+                } else {
+                    const root = document.documentElement;
+                    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+                    if (request) {
+                        const result = request.call(root);
+                        if (result && result.catch) await result;
+                    }
+                }
+            } catch (error) {
+                console.error("Schermo intero non disponibile:", error);
+            }
         });
 
         $("retry-btn").addEventListener("click", () => load());
