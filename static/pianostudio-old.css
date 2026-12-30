@@ -57,11 +57,6 @@ tr td:last-child {
 	max-width: fit-content;
 }
 
-.slot.past {
-	background-color: #eee;
-	color: #888;
-}
-
 .slot.current {
 	background-color: #e3f2fd;
 	outline: #4db5ff solid;

@@ -619,7 +619,6 @@ html[data-ui-theme="bootstrap"] .appearance-section-title {
     color: var(--text-secondary);
 }
 
-html[data-ui-theme="bootstrap"] .slot-box.past:not(.current) .slot-subject,
 html[data-ui-theme="bootstrap"] .slot-box.pausa:not(.current) .slot-subject {
     color: var(--text-dimmed);
 }
@@ -2284,14 +2283,11 @@ html[data-ui-theme="material3"] .slot-box.pausa.current {
     box-shadow: inset 0 0 0 2px var(--md-sys-color-success);
 }
 
-html[data-ui-theme="material3"] .slot-box.past:not(.current),
 html[data-ui-theme="material3"] .slot-box.pausa:not(.current) {
     background: var(--surface-dim);
     box-shadow: none;
 }
 
-html[data-ui-theme="material3"] .slot-box.past:not(.current) .slot-subject,
-html[data-ui-theme="material3"] .slot-box.past:not(.current) .slot-topic,
 html[data-ui-theme="material3"] .slot-box.pausa:not(.current) .slot-subject,
 html[data-ui-theme="material3"] .slot-box.pausa:not(.current) .slot-topic {
     color: var(--text-dimmed);

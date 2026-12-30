@@ -55,14 +55,6 @@ tr td:last-child {
     max-width: none;
 }
 
-.slot.past {
-    color: var(--text-dimmed);
-}
-
-.slot.past td {
-    color: var(--text-dimmed);
-}
-
 .slot.current td {
     background-color: var(--current-bg) !important;
 }
