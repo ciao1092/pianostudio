@@ -553,13 +553,13 @@
 
                 applyDefaultShowPast() {
                     // If every slot scheduled for today has already ended,
-                    // show them by default instead of an empty day.
+                    // expand the past section by default instead of hiding them all.
                     const now = new Date();
                     const todaysSlots = this.schedule.filter((slot) =>
                         !slot.deleted && this.sameLocalDay(new Date(slot.startDateTime), now));
                     if (todaysSlots.length > 0 &&
                         todaysSlots.every((slot) => new Date(slot.endDateTime) <= now)) {
-                        this.showPastSlots = true;
+                        this.pastExpanded = true;
                     }
                 },
 
