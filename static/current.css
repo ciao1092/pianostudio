@@ -66,6 +66,7 @@
 .timeline-hours,
 .timeline-board {
     height: calc(var(--hour-height) * var(--expanded-hours, 24) + var(--gap-height) * var(--gap-hours, 0));
+    min-height: var(--timeline-min-height, 0px);
 }
 
 .timeline-hours {
@@ -169,6 +170,8 @@
     width: calc((100% - var(--slot-left) - var(--slot-right) + var(--slot-gap)) / var(--slot-cols, 1) - var(--slot-gap));
     right: auto;
     z-index: 2;
+    box-sizing: border-box;
+    min-width: 0;
     height: var(--slot-height);
     margin-bottom: 0;
     padding: 0.65rem 0.9rem;
@@ -178,7 +181,7 @@
 
 .timeline-board .slot-box:hover {
     z-index: 12;
-    height: auto;
+    height: auto !important;
     min-height: var(--slot-height);
     overflow: visible;
 }
@@ -228,6 +231,15 @@
 .timeline-board .slot-box.overlap .slot-time,
 .timeline-board .slot-box.overlap .time-remaining {
     font-size: 0.75rem;
+}
+
+.timeline-board .slot-box.overlap .slot-subject,
+.timeline-board .slot-box.overlap .slot-topic,
+.timeline-board .slot-box.overlap .slot-time,
+.timeline-board .slot-box.overlap .time-remaining {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .timeline-board .slot-box.compact {

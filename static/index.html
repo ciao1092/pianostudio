@@ -138,7 +138,7 @@
 
         <template x-if="displayedSlots.length > 0">
         <div class="day-timeline"
-            :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount};`">
+            :style="`--expanded-hours: ${timelineHourRowCount}; --gap-hours: ${timelineGapRowCount}; --timeline-min-height: ${timelineMinHeightPx}px;`">
             <div class="timeline-hours">
                 <template x-for="row in timelineRows" :key="row.key">
                     <div class="timeline-hour-cell"
@@ -180,7 +180,7 @@
                             'overlap': slot.columns > 1,
                             'compact': slot.compact,
                             'subject-accent': !isPausa(slot)
-                        }" :style="`--slot-height: ${slot.layoutHeight}; top: ${slot.layoutTop}; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`">
+                        }" :style="`top: ${slot.topPx}px; height: ${slot.heightPx}px; --slot-height: ${slot.heightPx}px; --slot-col: ${slot.column}; --slot-cols: ${slot.columns}; --subject-hue: ${subjectHue(slot.materia)};`">
                         <div>
                             <div class="slot-subject" x-text="slot.materia"></div>
 
@@ -362,6 +362,7 @@
                 timelineRows: [],
                 timelineHourRowCount: 0,
                 timelineGapRowCount: 0,
+                timelineMinHeightPx: 0,
                 timelineMapping: [],
                 timelineNowTop: "0px",
                 timelineHourKey: "",
@@ -386,6 +387,7 @@
                     this.setDefaultDate();
                     this.canSharePdfSupported = this.detectPdfShareSupport();
                     this.installFullscreenWatchers();
+                    this.installTimelineResizeWatcher();
                     this.syncFullscreen();
                     await this.loadSchedule();
                     this.update();
@@ -556,6 +558,33 @@
                     return `${this.selectedDate}|${hour}|${this.pastExpanded ? "1" : "0"}|${pastIds}`;
                 },
 
+                timelineMetrics() {
+                    const timeline = document.querySelector(".day-timeline");
+                    if (timeline) {
+                        const styles = getComputedStyle(timeline);
+                        const hourHeight = parseFloat(styles.getPropertyValue("--hour-height"));
+                        const gapHeight = parseFloat(styles.getPropertyValue("--gap-height"));
+                        if (Number.isFinite(hourHeight) && Number.isFinite(gapHeight)) {
+                            return { hourHeight, gapHeight };
+                        }
+                    }
+                    const compact = window.matchMedia &&
+                        window.matchMedia("(max-width: 600px)").matches;
+                    return {
+                        hourHeight: compact ? 130 : 136,
+                        gapHeight: compact ? 28 : 30,
+                    };
+                },
+
+                installTimelineResizeWatcher() {
+                    const scheduleRebuild = () => {
+                        clearTimeout(this._timelineResizeTimer);
+                        this._timelineResizeTimer = setTimeout(() => this.rebuildTimeline(), 120);
+                    };
+                    window.addEventListener("resize", scheduleRebuild);
+                    window.addEventListener("orientationchange", scheduleRebuild);
+                },
+
                 rebuildTimeline() {
                     const parts = (this.selectedDate || "").split("-").map(Number);
                     const day = parts.length === 3 && !parts.some(Number.isNaN)
@@ -677,58 +706,85 @@
                     this.timelineMapping = mapping;
                     this.timelineHourKey = this.timelineKey();
 
-                    const items = layoutSlots
-                        .map(slot => ({
-                            slot,
-                            start: slot._startMinutes,
-                            end: slot._endMinutes,
-                        }))
-                        .sort((a, b) => a.start - b.start || a.end - b.end);
+                    const { hourHeight, gapHeight } = this.timelineMetrics();
+                    const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+                    const minCardHeightPx = 1.35 * rootFontSize;
+                    const verticalGapPx = 4;
+                    const roundPx = (value) => Math.round(value * 100) / 100;
 
+                    const items = layoutSlots
+                        .map(slot => {
+                            const startHour = Math.min(23, Math.floor(slot._startMinutes / 60));
+                            const startFraction = (slot._startMinutes - startHour * 60) / 60;
+                            const map = mapping[startHour] || { expandedBefore: 0, gapBefore: 0 };
+                            const durationHours = Math.max(
+                                1 / 60,
+                                (slot._endMinutes - slot._startMinutes) / 60
+                            );
+                            const rawTopPx = (map.expandedBefore + startFraction) * hourHeight +
+                                map.gapBefore * gapHeight;
+                            const rawDurationPx = durationHours * hourHeight;
+                            const topPx = rawTopPx + verticalGapPx;
+                            const heightPx = Math.max(
+                                minCardHeightPx,
+                                rawDurationPx - verticalGapPx * 2
+                            );
+                            return {
+                                slot,
+                                topPx: roundPx(topPx),
+                                heightPx: roundPx(heightPx),
+                                bottomPx: roundPx(topPx + heightPx),
+                                compact: durationHours < 1,
+                            };
+                        })
+                        .sort((a, b) => a.topPx - b.topPx || b.heightPx - a.heightPx);
+
+                    let maxBottomPx = 0;
                     let index = 0;
                     while (index < items.length) {
                         const cluster = [];
-                        let clusterEnd = items[index].end;
+                        let clusterMaxBottomPx = -Infinity;
                         let next = index;
-                        while (next < items.length &&
-                            (next === index || items[next].start < clusterEnd)) {
-                            cluster.push(items[next]);
-                            clusterEnd = Math.max(clusterEnd, items[next].end);
+                        while (next < items.length) {
+                            const item = items[next];
+                            if (next > index &&
+                                item.topPx >= clusterMaxBottomPx + verticalGapPx) {
+                                break;
+                            }
+                            cluster.push(item);
+                            clusterMaxBottomPx = Math.max(clusterMaxBottomPx, item.bottomPx);
                             next++;
                         }
 
-                        const columnEnds = [];
+                        const columnBottoms = [];
                         for (const item of cluster) {
-                            let column = columnEnds.findIndex(end => end <= item.start);
+                            let column = columnBottoms.findIndex(
+                                lastBottom => lastBottom + verticalGapPx <= item.topPx
+                            );
                             if (column === -1) {
-                                column = columnEnds.length;
-                                columnEnds.push(item.end);
+                                column = columnBottoms.length;
+                                columnBottoms.push(item.bottomPx);
                             } else {
-                                columnEnds[column] = item.end;
+                                columnBottoms[column] = item.bottomPx;
                             }
                             item.column = column;
                         }
 
-                        const columns = Math.max(1, columnEnds.length);
+                        const totalColumns = Math.max(1, columnBottoms.length);
                         for (const item of cluster) {
-                            const startHour = Math.min(23, Math.floor(item.slot._startMinutes / 60));
-                            const startFraction = (item.slot._startMinutes - startHour * 60) / 60;
-                            const map = mapping[startHour] || { expandedBefore: 0, gapBefore: 0 };
-                            const durationHours = Math.max(
-                                10 / 60,
-                                (item.slot._endMinutes - item.slot._startMinutes) / 60
-                            );
+                            item.slot.topPx = item.topPx;
+                            item.slot.heightPx = item.heightPx;
                             item.slot.column = item.column;
-                            item.slot.columns = columns;
-                            item.slot.compact = durationHours < 1;
-                            item.slot.layoutTop =
-                                `calc(var(--hour-height) * ${map.expandedBefore + startFraction} + var(--gap-height) * ${map.gapBefore} + var(--slot-v-half-gap))`;
-                            item.slot.layoutHeight =
-                                `max(1.35rem, calc(var(--hour-height) * ${durationHours} - var(--slot-v-gap)))`;
+                            item.slot.columns = totalColumns;
+                            item.slot.compact = item.compact;
+                            maxBottomPx = Math.max(maxBottomPx, item.bottomPx);
                         }
                         index = next;
                     }
 
+                    this.timelineMinHeightPx = layoutSlots.length
+                        ? Math.ceil(maxBottomPx + verticalGapPx)
+                        : 0;
                     this.updateTimelineNowTop();
                 },
 
