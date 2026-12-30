@@ -19,33 +19,29 @@
 <body>
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
-        <h1>Piano di studio</h1>
+        <header class="page-header">
+            <div class="page-header-center">
+                <h1>Piano di studio</h1>
 
-        <div class="page-subtitle">
-            <span x-text="currentDate"></span>
-            —
-            <span class="current-time" x-text="currentTime"></span>
-        </div>
-
-        <div class="app-bar" x-show="user" x-cloak>
-            <div class="app-bar-left">
-                <a href="edit" class="button"><button type="button">Modifica</button></a>
-                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
+                <div class="page-subtitle">
+                    <span x-text="currentDate"></span>
+                    —
+                    <span class="current-time" x-text="currentTime"></span>
+                </div>
             </div>
 
-            <div class="app-bar-right">
-                <div class="date-picker">
-                    <input type="date" id="selectedDate" x-model="selectedDate" @change="filterSlots()"
-                        aria-label="Seleziona giorno" />
-                </div>
-                <template x-if="isToday()">
-                    <button type="button" class="toggle-ended"
-                        @click="showPastSlots = !showPastSlots; filterSlots()"
-                        :aria-pressed="showPastSlots.toString()">
-                        <span x-text="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"></span>
-                    </button>
-                </template>
-                <button type="button" @click="toggleFullscreen()">Schermo intero</button>
+            <div class="page-header-actions" x-show="user" x-cloak>
+                <button type="button" class="icon-button" @click="toggleFullscreen()"
+                    title="Schermo intero" aria-label="Schermo intero">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+                        <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+                        <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+                        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+                    </svg>
+                </button>
                 <details class="user-menu">
                     <summary class="user-menu-trigger">
                         <span class="avatar" aria-hidden="true">
@@ -87,6 +83,44 @@
                         </form>
                     </div>
                 </details>
+            </div>
+        </header>
+
+        <div class="page-toolbar" x-show="user" x-cloak>
+            <div class="page-toolbar-left">
+                <a href="edit" class="toolbar-link"><button type="button" class="button-primary">Modifica</button></a>
+                <button type="button" @click="openPdfDialog()">Condividi PDF</button>
+            </div>
+
+            <div class="page-toolbar-right">
+                <div class="date-picker">
+                    <button type="button" class="date-picker-button" @click="openDatePicker($refs.dateInput)"
+                        :aria-label="`Seleziona giorno: ${formatSelectedDate()}`" title="Seleziona giorno">
+                        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span x-text="formatSelectedDate()"></span>
+                    </button>
+                    <input type="date" id="selectedDate" class="date-picker-native" x-ref="dateInput"
+                        x-model="selectedDate" @change="filterSlots()" aria-hidden="true" tabindex="-1" />
+                </div>
+                <template x-if="isToday()">
+                    <button type="button" class="toggle-ended"
+                        @click="showPastSlots = !showPastSlots; filterSlots()"
+                        :aria-pressed="showPastSlots.toString()">
+                        <svg class="icon toggle-check" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span x-text="showPastSlots ? 'Nascondi terminati' : 'Mostra terminati'"></span>
+                    </button>
+                </template>
             </div>
         </div>
 
@@ -475,6 +509,32 @@
                         month: 'long',
                         year: 'numeric'
                     }).replace(/^./, c => c.toUpperCase());
+                },
+
+                formatSelectedDate() {
+                    if (!this.selectedDate) return "";
+                    const parts = this.selectedDate.split("-").map(Number);
+                    if (parts.length !== 3 || parts.some(Number.isNaN)) return this.selectedDate;
+                    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                    return date.toLocaleDateString("it-IT", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                    });
+                },
+
+                openDatePicker(input) {
+                    if (!input) return;
+                    try {
+                        if (typeof input.showPicker === "function") {
+                            input.showPicker();
+                            return;
+                        }
+                    } catch (error) {
+                        // Fall back to focus/click below.
+                    }
+                    input.focus();
+                    input.click();
                 },
 
                 formatRangeWithDay(slot) {
