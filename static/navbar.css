@@ -213,31 +213,7 @@
 }
 
 .toggle-ended {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.38rem;
     white-space: nowrap;
-}
-
-.toggle-ended .toggle-check {
-    display: none;
-    width: 1em;
-    height: 1em;
-}
-
-.toggle-ended[aria-pressed="true"] {
-    background-color: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
-}
-
-.toggle-ended[aria-pressed="true"]:hover {
-    background-color: var(--accent-soft);
-    border-color: var(--accent);
-}
-
-.toggle-ended[aria-pressed="true"] .toggle-check {
-    display: inline-block;
 }
 
 /* ---------- User dropdown ---------- */
