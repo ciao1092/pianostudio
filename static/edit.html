@@ -166,7 +166,8 @@
                                 'current slot': isCurrentSlot(slot),
                                 'past slot': isPastSlot(slot),
                                 'slot': !isPastSlot(slot) && !isCurrentSlot(slot),
-                                'row-highlight': highlightedId === slot.id
+                                'row-highlight': highlightedId === slot.id,
+                                'stats-excluded': isStatsExcluded(slot.id)
                             }">
                                 <td data-label="Inizio" class="time-cell" x-text="formatDateTime(slot.startDateTime)"></td>
                                 <td data-label="Fine" class="time-cell">
@@ -186,6 +187,12 @@
                                 <td data-label="Azioni">
                                     <div class="table-actions">
                                         <button type="button" class="btn-sm" @click="openEditModal(slot)">Modifica</button>
+                                        <button type="button" class="btn-sm btn-stats-toggle"
+                                            :class="{ 'is-excluded': isStatsExcluded(slot.id) }"
+                                            :aria-pressed="isStatsExcluded(slot.id).toString()"
+                                            :title="isStatsExcluded(slot.id) ? 'Includi questo slot nelle statistiche' : 'Escludi questo slot dalle statistiche'"
+                                            @click="toggleStatsExclusion(slot)"
+                                            x-text="isStatsExcluded(slot.id) ? 'Includi' : 'Escludi'"></button>
                                         <button type="button" class="btn-sm btn-danger" @click="deleteSlot(slot)">Elimina</button>
                                     </div>
                                 </td>
@@ -419,8 +426,10 @@
 
             searchQuery: "",
             showPast: true,
+            excludedStatsIds: [],
 
             async init() {
+                this.excludedStatsIds = this.readExcludedStatsIds();
                 try {
                     const authResponse = await fetch("auth-status");
                     if (!authResponse.ok) {
@@ -457,6 +466,32 @@
                     day: "numeric",
                 });
                 this.currentTime = now.toLocaleTimeString("it-IT");
+            },
+            readExcludedStatsIds() {
+                return window.PianoStudio && window.PianoStudio.getExcludedStatsSlots
+                    ? window.PianoStudio.getExcludedStatsSlots()
+                    : [];
+            },
+            saveExcludedStatsIds(ids) {
+                this.excludedStatsIds = window.PianoStudio && window.PianoStudio.setExcludedStatsSlots
+                    ? window.PianoStudio.setExcludedStatsSlots(ids)
+                    : ids;
+            },
+            isStatsExcluded(id) {
+                return this.excludedStatsIds.includes(Number(id));
+            },
+            toggleStatsExclusion(slot) {
+                if (!slot || slot.id === null || slot.id === undefined || slot.id === -1) return;
+                const id = Number(slot.id);
+                const next = new Set(this.excludedStatsIds);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                this.saveExcludedStatsIds([...next]);
+            },
+            removeStatsExclusion(id) {
+                const numericId = Number(id);
+                if (!this.excludedStatsIds.includes(numericId)) return;
+                this.saveExcludedStatsIds(this.excludedStatsIds.filter(item => item !== numericId));
             },
             initStickyTable() {
                 const stickyTop = document.getElementById("table-sticky-top");
@@ -1077,6 +1112,7 @@
                         argomento: slot.argomento,
                         deleted: true
                     }]);
+                    this.removeStatsExclusion(slot.id);
                     this.slots = this.slots.filter(s => s.id !== slot.id);
                     this.lastSavedAt = new Date();
                     this.saveStatus = "saved";

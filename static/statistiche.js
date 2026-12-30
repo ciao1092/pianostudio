@@ -1116,6 +1116,10 @@
             const params = new URLSearchParams();
             if (currentRange && currentRange.from) params.set("from", dateKey(currentRange.from));
             if (currentRange && currentRange.to) params.set("to", dateKey(currentRange.to));
+            const excludedIds = window.PianoStudio && window.PianoStudio.getExcludedStatsSlots
+                ? window.PianoStudio.getExcludedStatsSlots()
+                : [];
+            if (excludedIds.length > 0) params.set("exclude", excludedIds.join(","));
             const query = params.toString();
             const statsUrl = query ? `stats?${query}` : "stats";
 

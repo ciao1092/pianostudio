@@ -82,9 +82,41 @@
         }
     });
 
+    const EXCLUDED_STATS_STORAGE_KEY = "pianostudio.excludedStatsSlots.v1";
+
+    function normalizeExcludedStatsIds(ids) {
+        const list = Array.isArray(ids) ? ids : [];
+        const normalized = list
+            .map(value => Number(value))
+            .filter(value => Number.isInteger(value) && value > 0);
+        return [...new Set(normalized)].sort((a, b) => a - b);
+    }
+
+    function getExcludedStatsSlots() {
+        try {
+            const raw = window.localStorage.getItem(EXCLUDED_STATS_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return normalizeExcludedStatsIds(parsed);
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function setExcludedStatsSlots(ids) {
+        const normalized = normalizeExcludedStatsIds(ids);
+        try {
+            window.localStorage.setItem(EXCLUDED_STATS_STORAGE_KEY, JSON.stringify(normalized));
+        } catch (error) {
+            // Storage unavailable: keep the change for this page view.
+        }
+        return normalized;
+    }
+
     window.PianoStudio = window.PianoStudio || {};
     window.PianoStudio.subjectHue = subjectHue;
     window.PianoStudio.isPausa = isPausaSubject;
+    window.PianoStudio.getExcludedStatsSlots = getExcludedStatsSlots;
+    window.PianoStudio.setExcludedStatsSlots = setExcludedStatsSlots;
 
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";

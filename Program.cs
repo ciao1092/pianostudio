@@ -366,12 +366,24 @@ internal class Program
             return Results.Ok(slots);
         }).RequireAuthorization();
 
-        app.MapGet("/stats", async (ClaimsPrincipal user, AppDbContext db, string? from, string? to) =>
+        app.MapGet("/stats", async (ClaimsPrincipal user, AppDbContext db, string? from, string? to, string? exclude) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
             {
                 return Results.Unauthorized();
+            }
+
+            var excludedSlotIds = new HashSet<int>();
+            if (!string.IsNullOrWhiteSpace(exclude))
+            {
+                foreach (var part in exclude.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var excludedId))
+                    {
+                        excludedSlotIds.Add(excludedId);
+                    }
+                }
             }
 
             DateOnly? fromDate = null;
@@ -428,6 +440,11 @@ internal class Program
 
             foreach (var slot in slots)
             {
+                if (excludedSlotIds.Contains(slot.Id))
+                {
+                    continue;
+                }
+
                 var start = slot.StartDateTime;
                 var end = slot.EndDateTime;
 
