@@ -179,7 +179,7 @@
     box-shadow: var(--shadow-sm);
 }
 
-.page-toolbar-left,
+.date-navigation,
 .page-toolbar-right {
     display: flex;
     flex-wrap: wrap;
@@ -188,8 +188,10 @@
     min-width: 0;
 }
 
-.page-toolbar-left {
+.date-navigation {
+    position: relative;
     margin-right: auto;
+    gap: 0.3rem;
 }
 
 .page-toolbar-right {
@@ -212,8 +214,73 @@
     height: 1em;
 }
 
+.date-navigation .date-accent {
+    flex-shrink: 0;
+    width: 3px;
+    height: 1.4rem;
+    margin-right: 0.15rem;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.page-toolbar .date-nav-btn {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 9px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+
+.page-toolbar .date-nav-btn:hover {
+    background: var(--surface-hover);
+    border-color: transparent;
+    color: var(--text);
+}
+
+.page-toolbar .current-day-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.55rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    box-shadow: none;
+    white-space: nowrap;
+    text-transform: capitalize;
+}
+
+.page-toolbar .current-day-button:hover {
+    background: var(--surface-hover);
+    border-color: var(--border);
+}
+
+.current-day-button .day-calendar-hint {
+    width: 0.95em;
+    height: 0.95em;
+    color: var(--text-muted);
+}
+
 .toggle-ended {
     white-space: nowrap;
+}
+
+.page-toolbar .toggle-ended[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+}
+
+.page-toolbar .toggle-ended[aria-pressed="true"]:hover {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
 }
 
 /* ---------- User dropdown ---------- */
@@ -388,10 +455,14 @@
         gap: 0.5rem;
     }
 
-    .page-toolbar-left,
+    .date-navigation,
     .page-toolbar-right {
         margin-left: 0;
         justify-content: flex-start;
+    }
+
+    .page-toolbar .current-day-button {
+        font-size: 0.96rem;
     }
 }
 
@@ -408,6 +479,21 @@
         font-size: 0.8rem;
     }
 
+    .date-navigation {
+        gap: 0.2rem;
+    }
+
+    .page-toolbar .date-nav-btn {
+        width: 1.85rem;
+        height: 1.85rem;
+    }
+
+    .page-toolbar .current-day-button {
+        gap: 0.35rem;
+        padding: 0.3rem 0.4rem;
+        font-size: 0.88rem;
+    }
+
     .user-menu-name {
         max-width: 135px;
         font-size: 0.85rem;
@@ -415,5 +501,18 @@
 
     .user-menu-local {
         display: none;
+    }
+}
+
+@media (max-width: 380px) {
+    .page-toolbar .date-nav-btn {
+        width: 1.7rem;
+        height: 1.7rem;
+    }
+
+    .page-toolbar .current-day-button {
+        gap: 0.25rem;
+        padding: 0.26rem 0.3rem;
+        font-size: 0.8rem;
     }
 }
