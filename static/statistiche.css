@@ -528,7 +528,9 @@
 }
 
 .hour-bars .bar-col {
+    position: relative;
     gap: 4px;
+    padding-bottom: calc(0.744em + 4px);
 }
 
 .hour-bars .bar-track {
@@ -540,9 +542,15 @@
 }
 
 .hour-bars .bar-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
     font-size: 0.62em;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
     min-height: 1.2em;
 }
 
@@ -569,7 +577,9 @@
 }
 
 .daily-bars .bar-col {
+    position: relative;
     gap: 4px;
+    padding-bottom: calc(0.744em + 4px);
 }
 
 .daily-bars .bar-track {
@@ -581,9 +591,15 @@
 }
 
 .daily-bars .bar-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
     font-size: 0.62em;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
     min-height: 1.2em;
 }
 
