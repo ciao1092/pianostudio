@@ -15,6 +15,7 @@
     <link rel="manifest" href="manifest.json" />
     <script defer src="pianostudio-pdf.js"></script>
     <script defer src="ui.js"></script>
+    <script defer src="date-picker.js"></script>
     <script defer src="slot-editor.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -100,8 +101,9 @@
                         <polyline points="15 18 9 12 15 6"></polyline>
                     </svg>
                 </button>
-                <button type="button" class="current-day-button" @click="openDatePicker($refs.dateInput)"
-                    :aria-label="`Seleziona giorno: ${formatDisplayDate()}`" title="Seleziona giorno">
+                <button type="button" class="current-day-button" @click="openDatePicker($event.currentTarget)"
+                    :aria-label="`Seleziona giorno: ${formatDisplayDate()}`" title="Seleziona giorno"
+                    aria-haspopup="dialog" aria-expanded="false">
                     <span class="current-day-sizer" aria-hidden="true">Mercoledì 30 Settembre 2026</span>
                     <span class="current-day-value">
                         <span x-text="formatDisplayDate()"></span>
@@ -123,8 +125,6 @@
                         <polyline points="9 18 15 12 9 6"></polyline>
                     </svg>
                 </button>
-                <input type="date" id="selectedDate" class="date-picker-native" x-ref="dateInput"
-                    x-model="selectedDate" @change="applyDefaultShowPast(); filterSlots()" aria-hidden="true" tabindex="-1" />
             </div>
 
             <div class="page-toolbar-right">
@@ -1212,18 +1212,18 @@
                     this.filterSlots();
                 },
 
-                openDatePicker(input) {
-                    if (!input) return;
-                    try {
-                        if (typeof input.showPicker === "function") {
-                            input.showPicker();
-                            return;
-                        }
-                    } catch (error) {
-                        // Fall back to focus/click below.
-                    }
-                    input.focus();
-                    input.click();
+                openDatePicker(trigger) {
+                    if (!window.PianoStudioDatePicker) return;
+                    window.PianoStudioDatePicker.open({
+                        anchor: trigger,
+                        mode: "date",
+                        value: this.selectedDate,
+                        onSelect: (value) => {
+                            this.selectedDate = value;
+                            this.applyDefaultShowPast();
+                            this.filterSlots();
+                        },
+                    });
                 },
 
                 formatRangeWithDay(slot) {

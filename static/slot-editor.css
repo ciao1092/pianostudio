@@ -166,20 +166,6 @@ html[data-ui-theme] button.btn-stats-toggle.is-excluded:active {
     box-shadow: none;
 }
 
-.native-picker-input {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 2.5rem;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    opacity: 0;
-    pointer-events: none;
-}
-
 .chip-row {
     display: flex;
     flex-wrap: wrap;

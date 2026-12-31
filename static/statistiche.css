@@ -87,8 +87,7 @@
     color: var(--text-muted);
 }
 
-.range-field select,
-.range-field input[type="date"] {
+.range-field select {
     padding: 0.5rem 0.7rem;
     font-family: inherit;
     font-size: 0.9rem;
@@ -97,15 +96,11 @@
     border: 1px solid var(--border-strong);
     border-radius: 10px;
     transition: border-color var(--transition), box-shadow var(--transition);
-}
-
-.range-field select {
     min-width: 190px;
     cursor: pointer;
 }
 
-.range-field select:focus,
-.range-field input[type="date"]:focus {
+.range-field select:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: var(--focus-ring);
@@ -751,7 +746,8 @@
     }
 
     .range-field select,
-    .range-field input[type="date"] {
+    .range-field .date-picker-control,
+    .range-field .date-picker-trigger {
         width: 100%;
         min-width: 0;
     }

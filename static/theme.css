@@ -1,3 +1,5 @@
+@import url("date-picker.css");
+
 /* Bootstrap 5-inspired interface theme, activated from Appearance settings. */
 
 html[data-ui-theme="bootstrap"] {
@@ -474,7 +476,7 @@ html[data-ui-theme="bootstrap"] .appearance-modal-backdrop {
 html[data-ui-theme="bootstrap"] .search-input,
 html[data-ui-theme="bootstrap"] .field-input,
 html[data-ui-theme="bootstrap"] .range-field select,
-html[data-ui-theme="bootstrap"] .range-field input[type="date"],
+html[data-ui-theme="bootstrap"] .range-field .date-picker-trigger,
 html[data-ui-theme="bootstrap"] .date-picker input,
 html[data-ui-theme="bootstrap"] input[type="text"],
 html[data-ui-theme="bootstrap"] input[type="password"],
@@ -491,7 +493,7 @@ html[data-ui-theme="bootstrap"] textarea {
 html[data-ui-theme="bootstrap"] .search-input:focus,
 html[data-ui-theme="bootstrap"] .field-input:focus,
 html[data-ui-theme="bootstrap"] .range-field select:focus,
-html[data-ui-theme="bootstrap"] .range-field input[type="date"]:focus,
+html[data-ui-theme="bootstrap"] .range-field .date-picker-trigger:focus-visible,
 html[data-ui-theme="bootstrap"] input[type="text"]:focus,
 html[data-ui-theme="bootstrap"] input[type="password"]:focus,
 html[data-ui-theme="bootstrap"] input[type="search"]:focus,
@@ -953,11 +955,11 @@ a.button {
 }
 
 /* Shared control height for buttons and text boxes */
-html[data-ui-theme] input[type="text"]:not(.native-picker-input),
+html[data-ui-theme] input[type="text"],
 html[data-ui-theme] input[type="password"],
 html[data-ui-theme] input[type="search"],
-html[data-ui-theme] input[type="date"]:not(.date-picker-native),
-html[data-ui-theme] input[type="datetime-local"]:not(.native-picker-input),
+html[data-ui-theme] input[type="date"],
+html[data-ui-theme] input[type="datetime-local"],
 html[data-ui-theme] input[type="time"],
 html[data-ui-theme] select {
     height: var(--control-height);

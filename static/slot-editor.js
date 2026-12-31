@@ -83,14 +83,11 @@
                                 @change="onDraftPartInput('start', 'time', $event)"
                                 :aria-invalid="errors.start ? 'true' : 'false'" />
                             <button type="button" class="datetime-picker-btn"
-                                @click="openNativePicker('start')"
+                                @click="openDateTimePicker('start', $event.currentTarget)"
                                 aria-label="Apri il calendario per scegliere data e ora di inizio"
-                                title="Apri calendario">
+                                aria-haspopup="dialog" title="Apri calendario">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                             </button>
-                            <input id="draft-start-picker" type="datetime-local" class="native-picker-input"
-                                tabindex="-1" aria-label="Seleziona data e ora di inizio"
-                                @change="onNativePickerChange('start', $event)" />
                         </div>
                         <p class="field-hint" id="start-format-hint">ISO 24 ore: AAAA-MM-GG HH:MM</p>
                         <p class="field-error" id="start-error" x-show="errors.start" x-text="errors.start"></p>
@@ -117,14 +114,11 @@
                                 @change="onDraftPartInput('end', 'time', $event)"
                                 :aria-invalid="errors.end ? 'true' : 'false'" />
                             <button type="button" class="datetime-picker-btn"
-                                @click="openNativePicker('end')"
+                                @click="openDateTimePicker('end', $event.currentTarget)"
                                 aria-label="Apri il calendario per scegliere data e ora di fine"
-                                title="Apri calendario">
+                                aria-haspopup="dialog" title="Apri calendario">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                             </button>
-                            <input id="draft-end-picker" type="datetime-local" class="native-picker-input"
-                                tabindex="-1" aria-label="Seleziona data e ora di fine"
-                                @change="onNativePickerChange('end', $event)" />
                         </div>
                         <p class="field-hint" id="end-format-hint">ISO 24 ore: AAAA-MM-GG HH:MM</p>
                         <p class="field-error" id="end-error" x-show="errors.end" x-text="errors.end"></p>
@@ -635,29 +629,23 @@
                 this.setDraftDateTime("end", end);
                 this.syncDurationInput();
             },
-            openNativePicker(which) {
-                const picker = document.getElementById(`draft-${which}-picker`);
-                if (!picker) return;
+            openDateTimePicker(which, trigger) {
+                if (!window.PianoStudioDatePicker) return;
 
                 const current = this.getDraftDateTime(which);
-                if (current) {
-                    picker.value = this.toInputDate(current);
-                }
-                try {
-                    picker.showPicker();
-                } catch {
-                    // Older browser without showPicker(): focus + click as a fallback
-                    try {
-                        picker.focus({ preventScroll: true });
-                        picker.click();
-                    } catch { /* typed ISO entry still works without the popup */ }
-                }
-            },
-            onNativePickerChange(which, event) {
-                const picked = this.parseDraftDate(event.target.value);
-                if (!picked) return;
-                this.setDraftDateTime(which, picked);
-                this.onDraftPartInput(which);
+                const fallback = current || new Date(this.now);
+                const value = this.toInputDate(fallback).slice(0, 16);
+                window.PianoStudioDatePicker.open({
+                    anchor: trigger || document.getElementById(`draft-${which}-date`),
+                    mode: "datetime",
+                    value,
+                    onSelect: (picked) => {
+                        const date = this.parseISODateTime(picked.slice(0, 10), picked.slice(11, 16));
+                        if (!date) return;
+                        this.setDraftDateTime(which, date);
+                        this.onDraftPartInput(which);
+                    },
+                });
             },
             draftDurationText() {
                 const minutes = this.draftDurationMinutes();

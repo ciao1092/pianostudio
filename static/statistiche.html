@@ -10,6 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="stylesheet" href="statistiche.css" />
     <script defer src="ui.js"></script>
+    <script defer src="date-picker.js"></script>
     <script defer src="statistiche.js"></script>
 </head>
 
@@ -109,12 +110,40 @@
 
             <div class="range-custom" id="range-custom" hidden>
                 <div class="range-field">
-                    <label for="range-from">Data di inizio</label>
-                    <input type="date" id="range-from" />
+                    <label for="range-from-trigger">Data di inizio</label>
+                    <div class="date-picker-control">
+                        <button type="button" id="range-from-trigger" class="date-picker-trigger"
+                            data-date-picker-target="range-from">
+                            <span class="date-picker-trigger-label" data-date-picker-label></span>
+                            <svg class="icon date-picker-trigger-icon" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </button>
+                        <input type="hidden" id="range-from" />
+                    </div>
                 </div>
                 <div class="range-field">
-                    <label for="range-to">Data di fine</label>
-                    <input type="date" id="range-to" />
+                    <label for="range-to-trigger">Data di fine</label>
+                    <div class="date-picker-control">
+                        <button type="button" id="range-to-trigger" class="date-picker-trigger"
+                            data-date-picker-target="range-to">
+                            <span class="date-picker-trigger-label" data-date-picker-label></span>
+                            <svg class="icon date-picker-trigger-icon" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </button>
+                        <input type="hidden" id="range-to" />
+                    </div>
                 </div>
                 <button type="button" id="range-apply" class="range-apply">Applica</button>
             </div>

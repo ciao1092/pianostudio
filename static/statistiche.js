@@ -91,6 +91,15 @@
         el.textContent = rangeSummaryText(range);
     }
 
+    function setRangeInputValue(id, value) {
+        const input = $(id);
+        if (window.PianoStudioDatePicker) {
+            window.PianoStudioDatePicker.setValue(input, value);
+        } else {
+            input.value = value;
+        }
+    }
+
     function showRangeError(message) {
         const el = $("range-summary");
         el.textContent = message;
@@ -1169,8 +1178,8 @@
         const initialRange = computePresetRange(initialPreset) || computePresetRange("month");
 
         currentRange = initialRange;
-        $("range-from").value = dateKey(initialRange.from);
-        $("range-to").value = dateKey(initialRange.to);
+        setRangeInputValue("range-from", dateKey(initialRange.from));
+        setRangeInputValue("range-to", dateKey(initialRange.to));
         updateRangeSummary(initialRange);
 
         rangePreset.addEventListener("change", () => {
@@ -1181,8 +1190,8 @@
                     const base = currentRange && currentRange.from && currentRange.to
                         ? currentRange
                         : computePresetRange("month");
-                    $("range-from").value = dateKey(base.from);
-                    $("range-to").value = dateKey(base.to);
+                    setRangeInputValue("range-from", dateKey(base.from));
+                    setRangeInputValue("range-to", dateKey(base.to));
                 }
                 return;
             }
