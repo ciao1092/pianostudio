@@ -473,6 +473,7 @@
     background-color: var(--track);
     border-radius: 6px;
     padding: 0;
+    overflow: hidden;
 }
 
 .bar-fill {
@@ -502,6 +503,8 @@
     font-size: 0.76em;
     color: var(--text-muted);
     font-weight: 600;
+    line-height: 1.2;
+    min-height: 1.2em;
 }
 
 .bar-sub {
