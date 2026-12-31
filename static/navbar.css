@@ -233,9 +233,11 @@
 }
 
 .page-toolbar .current-day-button {
-    display: inline-flex;
+    --date-nav-gap: 0.45rem;
+
+    display: inline-grid;
     align-items: center;
-    gap: 0.45rem;
+    justify-items: center;
     padding: 0.32rem 0.55rem;
     font-size: 1.02rem;
     font-weight: 700;
@@ -247,6 +249,33 @@
     box-shadow: none;
     white-space: nowrap;
     text-transform: capitalize;
+}
+
+.current-day-sizer,
+.current-day-value {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+}
+
+.current-day-sizer {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.current-day-sizer::after {
+    content: "";
+    display: inline-block;
+    width: 0.95em;
+    height: 0.95em;
+    margin-left: var(--date-nav-gap);
+    vertical-align: middle;
+}
+
+.current-day-value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--date-nav-gap);
 }
 
 .page-toolbar .current-day-button:hover {
@@ -833,7 +862,7 @@
     }
 
     .page-toolbar .current-day-button {
-        gap: 0.35rem;
+        --date-nav-gap: 0.35rem;
         padding: 0.3rem 0.4rem;
         font-size: 0.88rem;
     }
@@ -855,7 +884,7 @@
     }
 
     .page-toolbar .current-day-button {
-        gap: 0.25rem;
+        --date-nav-gap: 0.25rem;
         padding: 0.26rem 0.3rem;
         font-size: 0.8rem;
     }
