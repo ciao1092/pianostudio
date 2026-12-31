@@ -328,13 +328,11 @@ body.fs-body {
     color: #7f94b0;
 }
 
-.fs-footer-actions {
+.fs-header-right {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
     gap: 0.75em;
-    margin-left: auto;
+    flex-shrink: 0;
 }
 
 .fs-hint {
