@@ -4,7 +4,7 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_MODES = ["auto", "light", "dark"];
-    const VALID_THEMES = ["classic", "bootstrap", "bootstrap2", "material3"];
+    const VALID_THEMES = ["classic", "bootstrap"];
 
     function readValue(key, valid, fallback) {
         try {
@@ -17,14 +17,10 @@
 
     function readUiTheme() {
         try {
-            let value = window.localStorage.getItem(UI_THEME_KEY);
-            if (value === "material2") {
-                value = "material3";
-                window.localStorage.setItem(UI_THEME_KEY, value);
-            }
-            return VALID_THEMES.includes(value) ? value : "bootstrap";
+            const value = window.localStorage.getItem(UI_THEME_KEY);
+            return VALID_THEMES.includes(value) ? value : "classic";
         } catch (error) {
-            return "bootstrap";
+            return "classic";
         }
     }
 

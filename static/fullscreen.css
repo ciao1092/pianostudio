@@ -339,37 +339,37 @@ html[data-ui-theme="classic"] .fs-root {
     --subject-lightness: 70%;
 }
 
-/* Bootstrap 5 / Bootstrap 2 fullscreen dashboard */
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-root {
+/* Bootstrap 5 fullscreen dashboard */
+html[data-ui-theme="bootstrap"] .fs-root {
     background-color: var(--bg);
     background-image: none;
     color: var(--text);
     font-family: var(--font-sans);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-header {
+html[data-ui-theme="bootstrap"] .fs-header {
     border-bottom: 1px solid var(--border);
     padding: 1.35em 2.75em 1em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-app-title {
+html[data-ui-theme="bootstrap"] .fs-app-title {
     color: var(--text);
     font-weight: 700;
     letter-spacing: -0.015em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-date {
+html[data-ui-theme="bootstrap"] .fs-date {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-clock {
+html[data-ui-theme="bootstrap"] .fs-clock {
     font-family: var(--font-sans);
     color: var(--accent);
     font-weight: 700;
     letter-spacing: 0;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card {
+html[data-ui-theme="bootstrap"] .fs-card {
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     background-color: var(--surface);
@@ -377,7 +377,7 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-them
     color: var(--text);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current {
     background-color: var(--current-bg);
     border-color: var(--current-border);
     border-left: 0.5em solid var(--accent);
@@ -385,134 +385,134 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-them
     margin-bottom: 1em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-next {
+html[data-ui-theme="bootstrap"] .fs-card.fs-next {
     padding: 1.125em 1.75em;
     margin-bottom: 0.875em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-after {
+html[data-ui-theme="bootstrap"] .fs-card.fs-after {
     padding: 0.875em 1.5em;
     background-color: var(--surface-dim);
     border-color: var(--border-dim);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa {
     background-color: var(--pause-bg);
     border-color: var(--pause-border);
     border-left-color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-label {
+html[data-ui-theme="bootstrap"] .fs-label {
     color: var(--text-muted);
     font-weight: 700;
     letter-spacing: 0.08em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current .fs-label {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current .fs-label {
     color: var(--accent);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-label {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-label {
     color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-cur-subject {
+html[data-ui-theme="bootstrap"] .fs-cur-subject {
     color: var(--accent);
     font-weight: 700;
     letter-spacing: -0.02em;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-cur-subject.subject-accent,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-next-subject.subject-accent,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-after-subject.subject-accent {
+html[data-ui-theme="bootstrap"] .fs-cur-subject.subject-accent,
+html[data-ui-theme="bootstrap"] .fs-next-subject.subject-accent,
+html[data-ui-theme="bootstrap"] .fs-after-subject.subject-accent {
     color: var(--subject-color);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-cur-subject.fs-empty,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-next-subject.fs-empty {
+html[data-ui-theme="bootstrap"] .fs-cur-subject.fs-empty,
+html[data-ui-theme="bootstrap"] .fs-next-subject.fs-empty {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-cur-topic {
+html[data-ui-theme="bootstrap"] .fs-cur-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-cur-range,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-remaining-caption {
+html[data-ui-theme="bootstrap"] .fs-cur-range,
+html[data-ui-theme="bootstrap"] .fs-remaining-caption {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-remaining-value {
+html[data-ui-theme="bootstrap"] .fs-remaining-value {
     color: var(--accent);
     font-weight: 700;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-progress {
+html[data-ui-theme="bootstrap"] .fs-progress {
     border-radius: 999px;
     background-color: var(--track);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-progress-fill {
+html[data-ui-theme="bootstrap"] .fs-progress-fill {
     background-color: var(--accent);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-cur-subject,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-remaining-value {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-cur-subject,
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-remaining-value {
     color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-cur-topic {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-cur-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-cur-range,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-remaining-caption {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-cur-range,
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-remaining-caption {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-card.fs-current.fs-pausa .fs-progress-fill {
+html[data-ui-theme="bootstrap"] .fs-card.fs-current.fs-pausa .fs-progress-fill {
     background-color: var(--pause);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-next-subject {
+html[data-ui-theme="bootstrap"] .fs-next-subject {
     color: var(--text);
     font-weight: 600;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-next-topic {
+html[data-ui-theme="bootstrap"] .fs-next-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-next-range {
+html[data-ui-theme="bootstrap"] .fs-next-range {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-after-subject {
+html[data-ui-theme="bootstrap"] .fs-after-subject {
     color: var(--text);
     font-weight: 600;
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-after-topic {
+html[data-ui-theme="bootstrap"] .fs-after-topic {
     color: var(--text-secondary);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-after-range {
+html[data-ui-theme="bootstrap"] .fs-after-range {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-banner {
+html[data-ui-theme="bootstrap"] .fs-banner {
     border-radius: 0.5rem;
     border-color: var(--danger-border);
     background-color: var(--danger-soft);
     color: var(--danger);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-status,
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-hint {
+html[data-ui-theme="bootstrap"] .fs-status,
+html[data-ui-theme="bootstrap"] .fs-hint {
     color: var(--text-muted);
 }
 
-html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-theme="material3"]) .fs-hint kbd {
+html[data-ui-theme="bootstrap"] .fs-hint kbd {
     padding: 0.1em 0.35em;
     border: 1px solid var(--border);
     border-radius: 0.25rem;
@@ -521,133 +521,3 @@ html:is([data-ui-theme="bootstrap"], [data-ui-theme="bootstrap2"], [data-ui-them
     font-family: inherit;
 }
 
-html[data-ui-theme="bootstrap2"] .fs-header {
-    background-color: var(--surface-2);
-    background-image: var(--bs2-panel-head-bg);
-    border-bottom: 2px solid var(--border);
-}
-
-html[data-ui-theme="bootstrap2"] .fs-card {
-    box-shadow: var(--shadow-sm);
-}
-
-html[data-ui-theme="bootstrap2"] .fs-progress {
-    border-radius: 3px;
-}
-
-html[data-ui-theme="bootstrap2"] .fs-progress-fill {
-    border-radius: 2px;
-}
-
-
-/* Material Design 3 fullscreen dashboard refinements */
-html[data-ui-theme="material3"] .fs-root {
-    background-color: var(--md-sys-color-surface);
-    color: var(--md-sys-color-on-surface);
-}
-
-html[data-ui-theme="material3"] .fs-header {
-    background-color: var(--md-sys-color-surface);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .fs-app-title {
-    color: var(--md-sys-color-on-surface);
-    font-weight: 400;
-    letter-spacing: 0;
-}
-
-html[data-ui-theme="material3"] .fs-clock {
-    color: var(--md-sys-color-primary);
-    font-weight: 500;
-    letter-spacing: 0;
-}
-
-html[data-ui-theme="material3"] .fs-card {
-    border: 0;
-    border-radius: 16px;
-    background-color: var(--md-sys-color-surface-container-low);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current {
-    border: 0;
-    border-left: 0;
-    background-color: var(--md-sys-color-primary-container);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current .fs-label {
-    color: var(--md-sys-color-primary);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current .fs-cur-subject {
-    color: var(--md-sys-color-on-primary-container);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current .fs-cur-topic,
-html[data-ui-theme="material3"] .fs-card.fs-current .fs-cur-range,
-html[data-ui-theme="material3"] .fs-card.fs-current .fs-remaining-caption {
-    color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 78%, var(--md-sys-color-primary-container));
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current.fs-pausa {
-    border-left-color: transparent;
-    background-color: var(--md-sys-color-success-container);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current.fs-pausa .fs-cur-subject,
-html[data-ui-theme="material3"] .fs-card.fs-current.fs-pausa .fs-remaining-value {
-    color: var(--md-sys-color-success);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-next {
-    border: 0;
-    background-color: var(--md-sys-color-surface-container);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-after {
-    border: 0;
-    background-color: var(--surface-dim);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .fs-label {
-    font-weight: 500;
-    letter-spacing: 0.00625em;
-    text-transform: none;
-}
-
-html[data-ui-theme="material3"] .fs-progress {
-    border-radius: 9999px;
-    background-color: color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
-}
-
-html[data-ui-theme="material3"] .fs-progress-fill {
-    border-radius: 9999px;
-    background-color: var(--md-sys-color-primary);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current.fs-pausa .fs-progress {
-    background-color: color-mix(in srgb, var(--md-sys-color-success) 20%, transparent);
-}
-
-html[data-ui-theme="material3"] .fs-card.fs-current.fs-pausa .fs-progress-fill {
-    background-color: var(--md-sys-color-success);
-}
-
-html[data-ui-theme="material3"] .fs-banner {
-    border: 0;
-    border-radius: 12px;
-    background-color: var(--md-sys-color-error-container);
-    color: var(--md-sys-color-on-error-container);
-}
-
-html[data-ui-theme="material3"] .fs-hint kbd {
-    border-color: var(--md-sys-color-outline-variant);
-    border-radius: 4px;
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-}

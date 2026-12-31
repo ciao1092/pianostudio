@@ -281,23 +281,6 @@
     }
 }
 
-html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn {
-    width: 1.75rem;
-    height: 1.75rem;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-    box-shadow: none;
-}
-
-html[data-ui-theme="material3"] .timeline-board .slot-box .slot-delete-btn:hover {
-    background: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-error);
-}
-
 .timeline-board .slot-box.current:hover {
     z-index: 12;
 }

@@ -121,17 +121,13 @@
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
     const VALID_COLOR_MODES = ["auto", "light", "dark"];
-    const VALID_UI_THEMES = ["classic", "bootstrap", "bootstrap2", "material3"];
+    const VALID_UI_THEMES = ["classic", "bootstrap"];
     let appearanceModal = null;
     let appearanceReturnFocus = null;
 
     function readAppearanceValue(key, valid, fallback) {
         try {
-            let value = window.localStorage.getItem(key);
-            if (key === UI_THEME_KEY && value === "material2") {
-                value = "material3";
-                window.localStorage.setItem(key, value);
-            }
+            const value = window.localStorage.getItem(key);
             return valid.includes(value) ? value : fallback;
         } catch (error) {
             return fallback;
@@ -157,7 +153,7 @@
         const value = document.documentElement.dataset.uiTheme;
         return VALID_UI_THEMES.includes(value)
             ? value
-            : readAppearanceValue(UI_THEME_KEY, VALID_UI_THEMES, "bootstrap");
+            : readAppearanceValue(UI_THEME_KEY, VALID_UI_THEMES, "classic");
     }
 
     function applyAppearanceFromStorage() {
@@ -274,20 +270,6 @@
                             <span>
                                 <strong>Bootstrap 5</strong>
                                 <small>Aspetto ispirato a Bootstrap 5</small>
-                            </span>
-                        </label>
-                        <label class="appearance-choice">
-                            <input type="radio" name="appearanceUiTheme" value="bootstrap2" />
-                            <span>
-                                <strong>Bootstrap 2</strong>
-                                <small>Aspetto classico ispirato a Bootstrap 2</small>
-                            </span>
-                        </label>
-                        <label class="appearance-choice">
-                            <input type="radio" name="appearanceUiTheme" value="material3" />
-                            <span>
-                                <strong>Material 3</strong>
-                                <small>Aspetto Material Design 3</small>
                             </span>
                         </label>
                     </div>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" data-theme-mode="auto" data-ui-theme="bootstrap">
+<html lang="it" data-theme-mode="auto" data-ui-theme="classic">
 
 <head>
     <meta charset="UTF-8" />
@@ -12,12 +12,8 @@
                 if (["auto", "light", "dark"].includes(mode)) {
                     document.documentElement.dataset.themeMode = mode;
                 }
-                let theme = localStorage.getItem("pianostudio.uiTheme");
-                if (theme === "material2") {
-                    theme = "material3";
-                    localStorage.setItem("pianostudio.uiTheme", theme);
-                }
-                if (["classic", "bootstrap", "bootstrap2", "material3"].includes(theme)) {
+                const theme = localStorage.getItem("pianostudio.uiTheme");
+                if (["classic", "bootstrap"].includes(theme)) {
                     document.documentElement.dataset.uiTheme = theme;
                 }
             } catch (error) {}
