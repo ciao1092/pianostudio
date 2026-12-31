@@ -852,6 +852,14 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+/* Prevent iOS Safari double-tap zoom when tapping buttons. */
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"] {
+    touch-action: manipulation;
+}
+
 body {
     font-family: var(--font-sans);
     margin: 0;
