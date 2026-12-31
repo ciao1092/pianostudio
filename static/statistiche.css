@@ -540,6 +540,7 @@
     font-size: 0.62em;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    min-height: 1.2em;
 }
 
 .hour-bars .bar-label.primary {
