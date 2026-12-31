@@ -564,6 +564,33 @@
                 this.durationInputInvalid = false;
                 this.syncDurationInput();
             },
+            // Insert the ISO separators automatically so the fields can be
+            // filled from the iOS numeric keypad, which has no ":" or "-".
+            formatDraftPart(part, raw) {
+                const value = String(raw || "").trim();
+                if (part === "date") {
+                    const normalized = value.replaceAll("/", "-").replaceAll(".", "-");
+                    if (normalized.includes("-")) return normalized;
+                    const digits = normalized.replace(/\D/g, "");
+                    if (digits.length <= 4) return digits;
+                    if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+                    return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+                }
+
+                const normalized = value.replaceAll(".", ":").replaceAll(",", ":");
+                if (normalized.includes(":")) {
+                    const shortHour = /^(\d):([0-5]\d)$/.exec(normalized);
+                    return shortHour ? `0${shortHour[1]}:${shortHour[2]}` : normalized;
+                }
+                const digits = normalized.replace(/\D/g, "");
+                if (digits.length < 3) return digits;
+                const hours = digits.slice(0, 2);
+                const minutes = digits.slice(2, 4);
+                if (/^([01]\d|2[0-3])$/.test(hours)) return `${hours}:${minutes}`;
+                // Three digits such as "930" mean 09:30.
+                if (/^\d$/.test(digits[0])) return `0${digits[0]}:${digits.slice(1, 3)}`;
+                return normalized;
+            },
             // Called on every keystroke in the ISO date/time text fields.
             // The changed part is read from the event because x-model may
             // not have updated the draft yet when this handler runs.
@@ -571,14 +598,8 @@
                 this.clearError(which);
 
                 if (event?.target) {
-                    let value = event.target.value.trim();
-                    if (part === "date") {
-                        value = value.replaceAll("/", "-").replaceAll(".", "-");
-                    } else {
-                        value = value.replaceAll(".", ":");
-                        const shortHour = /^(\d):([0-5]\d)$/.exec(value);
-                        if (shortHour) value = `0${shortHour[1]}:${shortHour[2]}`;
-                    }
+                    const value = this.formatDraftPart(part, event.target.value);
+                    if (event.target.value !== value) event.target.value = value;
                     this.draft[`${which}${part === "date" ? "Date" : "Time"}`] = value;
                 }
 
