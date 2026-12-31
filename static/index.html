@@ -328,7 +328,20 @@
 
         <footer class="fs-footer">
             <div class="fs-status" x-text="fsStatusText()"></div>
-            <div class="fs-hint"><kbd>F</kbd> / <kbd>F11</kbd> esci · <kbd>R</kbd> aggiorna</div>
+            <div class="fs-footer-actions">
+                <div class="fs-hint"><kbd>F</kbd> / <kbd>F11</kbd> esci · <kbd>R</kbd> aggiorna</div>
+                <button type="button" class="fs-exit-btn" @click="exitFullscreen()"
+                    title="Esci dallo schermo intero" aria-label="Esci dallo schermo intero">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3"></path>
+                        <path d="M21 8h-3a2 2 0 0 1-2-2V3"></path>
+                        <path d="M3 16h3a2 2 0 0 1 2 2v3"></path>
+                        <path d="M16 21v-3a2 2 0 0 1 2-2h3"></path>
+                    </svg>
+                    Esci
+                </button>
+            </div>
         </footer>
     </div>
 
@@ -406,6 +419,7 @@
 
                 // Fullscreen "Adesso" dashboard
                 isFullscreen: false,
+                pseudoFullscreen: false,
                 loaded: false,
                 fsError: "",
                 lastUpdated: null,
@@ -483,6 +497,11 @@
                             return;
                         }
                         if (!this.isFullscreen) return;
+                        if (event.key === "Escape" && this.pseudoFullscreen) {
+                            event.preventDefault();
+                            this.exitFullscreen();
+                            return;
+                        }
                         if (event.key === "r" || event.key === "R") {
                             event.preventDefault();
                             this.loadSchedule();
@@ -491,6 +510,7 @@
                 },
 
                 detectFullscreen() {
+                    if (this.pseudoFullscreen) return true;
                     if (document.fullscreenElement || document.webkitFullscreenElement) return true;
                     if (window.matchMedia &&
                         window.matchMedia("(display-mode: fullscreen)").matches) return true;
@@ -517,22 +537,61 @@
                     if (active) this.update();
                 },
 
-                async toggleFullscreen() {
+                enterPseudoFullscreen() {
+                    this.pseudoFullscreen = true;
+                    this.syncFullscreen();
+                },
+
+                async exitFullscreen() {
                     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-                    try {
-                        if (fsEl) {
-                            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                    if (fsEl) {
+                        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                        try {
                             if (exit) await exit.call(document);
+                        } catch (error) {
+                            console.error("Uscita dallo schermo intero non disponibile:", error);
+                        }
+                    }
+                    this.pseudoFullscreen = false;
+                    this.syncFullscreen();
+                },
+
+                async toggleFullscreen() {
+                    if (this.pseudoFullscreen) {
+                        await this.exitFullscreen();
+                        return;
+                    }
+                    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                    if (fsEl) {
+                        await this.exitFullscreen();
+                        return;
+                    }
+
+                    const root = document.documentElement;
+                    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+                    if (!request) {
+                        // iOS Safari does not expose the Fullscreen API for page
+                        // elements, so use the in-app fullscreen dashboard instead.
+                        this.enterPseudoFullscreen();
+                        return;
+                    }
+                    try {
+                        const result = request.call(root);
+                        if (result && typeof result.then === "function") {
+                            await result;
                         } else {
-                            const root = document.documentElement;
-                            const request = root.requestFullscreen || root.webkitRequestFullscreen;
-                            if (request) {
-                                const result = request.call(root);
-                                if (result && result.catch) await result;
-                            }
+                            await new Promise((resolve) => setTimeout(resolve, 150));
+                        }
+                        const entered = document.fullscreenElement ||
+                            document.webkitFullscreenElement ||
+                            (window.matchMedia &&
+                                window.matchMedia("(display-mode: fullscreen)").matches);
+                        if (!entered) {
+                            this.enterPseudoFullscreen();
                         }
                     } catch (error) {
                         console.error("Schermo intero non disponibile:", error);
+                        this.enterPseudoFullscreen();
                     }
                     this.syncFullscreen();
                 },

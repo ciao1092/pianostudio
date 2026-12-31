@@ -317,6 +317,7 @@ body.fs-body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.75em;
     flex-shrink: 0;
     padding: 0.5em 3em 0.875em;
@@ -327,10 +328,55 @@ body.fs-body {
     color: #7f94b0;
 }
 
+.fs-footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    margin-left: auto;
+}
+
 .fs-hint {
     font-size: 1em;
     color: #6f84a0;
     text-align: right;
+}
+
+.fs-root .fs-exit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    height: auto;
+    padding: 0.4em 0.75em;
+    color: #dbe7f6;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.45em;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.fs-root .fs-exit-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.fs-root .fs-exit-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(124, 196, 255, 0.75);
+}
+
+@media (pointer: coarse) {
+    .fs-hint {
+        display: none;
+    }
 }
 
 /* Classic keeps its dedicated dark fullscreen styling. */
@@ -519,5 +565,21 @@ html[data-ui-theme="bootstrap"] .fs-hint kbd {
     background-color: var(--surface-2);
     color: var(--text-secondary);
     font-family: inherit;
+}
+
+html[data-ui-theme="bootstrap"] .fs-root .fs-exit-btn {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--border);
+}
+
+html[data-ui-theme="bootstrap"] .fs-root .fs-exit-btn:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+}
+
+html[data-ui-theme="bootstrap"] .fs-root .fs-exit-btn:focus-visible {
+    box-shadow: var(--focus-ring);
 }
 
