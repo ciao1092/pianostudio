@@ -24,6 +24,21 @@
     <div x-data="studySchedule()" x-init="init()">
     <div class="container" x-show="!isFullscreen">
         <header class="page-header">
+            <div class="page-header-left" x-show="user" x-cloak>
+                <a href="edit" class="toolbar-link">
+                    <button type="button" class="back-button" title="Modifica piano"
+                        aria-label="Modifica piano">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                        </svg>
+                        Modifica piano
+                    </button>
+                </a>
+            </div>
+
             <div class="page-header-center">
                 <h1>Piano di studio</h1>
 
@@ -35,17 +50,6 @@
             </div>
 
             <div class="page-header-actions" x-show="user" x-cloak>
-                <a href="edit" class="toolbar-link">
-                    <button type="button" class="icon-button" title="Modifica piano di studio"
-                        aria-label="Modifica piano di studio">
-                        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            aria-hidden="true">
-                            <path d="M12 20h9"></path>
-                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-                        </svg>
-                    </button>
-                </a>
                 <button type="button" class="icon-button" @click="toggleFullscreen()"
                     title="Schermo intero" aria-label="Schermo intero">
                     <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
