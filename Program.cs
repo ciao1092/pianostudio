@@ -151,6 +151,14 @@ internal class Program
                 return Results.NotFound();
             }
 
+            var isCustomAvatar = response.Headers.TryGetValues("X-NC-IsCustomAvatar", out var customValues)
+                ? customValues.FirstOrDefault()
+                : null;
+            if (string.Equals(isCustomAvatar, "0", StringComparison.Ordinal))
+            {
+                return Results.NotFound();
+            }
+
             await using var stream = await response.Content.ReadAsStreamAsync(ctx.RequestAborted);
             using var buffer = new MemoryStream();
             var chunk = new byte[8192];
@@ -181,7 +189,33 @@ internal class Program
         }
     }
 
-    static bool HasPicture(AppUser profile) => IsUsablePictureUrl(profile.PictureUrl);
+    static string? GetFallbackPictureUrl(IConfiguration configuration, string ownerId)
+    {
+        if (!ownerId.StartsWith("oidc:", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var subject = ownerId[(ownerId.LastIndexOf(':') + 1)..].Trim();
+        var authority = configuration["OIDC:Authority"];
+        if (string.IsNullOrWhiteSpace(subject) ||
+            string.IsNullOrWhiteSpace(authority) ||
+            !Uri.TryCreate(authority.TrimEnd('/') + "/", UriKind.Absolute, out var authorityUri))
+        {
+            return null;
+        }
+
+        // Nextcloud exposes custom profile pictures at /avatar/{user}/{size}.
+        return new Uri(authorityUri, $"avatar/{Uri.EscapeDataString(subject)}/64").ToString();
+    }
+
+    static string? ResolvePictureUrl(AppUser profile, IConfiguration configuration) =>
+        IsUsablePictureUrl(profile.PictureUrl)
+            ? profile.PictureUrl
+            : GetFallbackPictureUrl(configuration, profile.OwnerId);
+
+    static bool HasPicture(AppUser profile, IConfiguration configuration) =>
+        IsUsablePictureUrl(ResolvePictureUrl(profile, configuration));
 
     static async Task<AppUser> EnsureUserProfileAsync(ClaimsPrincipal user, string ownerId, AppDbContext db)
     {
@@ -610,6 +644,7 @@ internal class Program
             ClaimsPrincipal user,
             AppDbContext db,
             IHttpClientFactory httpClientFactory,
+            IConfiguration configuration,
             HttpContext ctx,
             string? ownerId) =>
         {
@@ -625,7 +660,9 @@ internal class Program
                 var profile = await db.AppUsers
                     .AsNoTracking()
                     .FirstOrDefaultAsync(appUser => appUser.OwnerId == ownerId);
-                picture = profile?.PictureUrl;
+                picture = profile is not null
+                    ? ResolvePictureUrl(profile, configuration)
+                    : GetFallbackPictureUrl(configuration, ownerId);
             }
 
             return await ProxyPictureAsync(picture, httpClientFactory, ctx);
@@ -955,7 +992,10 @@ internal class Program
             });
         }).RequireAuthorization();
 
-        app.MapGet("/competition/overview", async (ClaimsPrincipal user, AppDbContext db) =>
+        app.MapGet("/competition/overview", async (
+            ClaimsPrincipal user,
+            AppDbContext db,
+            IConfiguration configuration) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
@@ -1004,7 +1044,7 @@ internal class Program
                     {
                         Id = opponentId,
                         DisplayName = opponentProfile.DisplayName,
-                        Picture = HasPicture(opponentProfile),
+                        Picture = HasPicture(opponentProfile, configuration),
                     },
                     StartedMonth = challenge.StartMonth,
                     Month = currentMonthKey,
@@ -1021,13 +1061,17 @@ internal class Program
                 {
                     Id = appUser.OwnerId,
                     DisplayName = appUser.DisplayName,
-                    Picture = HasPicture(appUser),
+                    Picture = HasPicture(appUser, configuration),
                 }).ToList(),
                 Challenges = challengeSummaries,
             });
         }).RequireAuthorization();
 
-        app.MapGet("/competition/challenges/{id:int}", async (int id, ClaimsPrincipal user, AppDbContext db) =>
+        app.MapGet("/competition/challenges/{id:int}", async (
+            int id,
+            ClaimsPrincipal user,
+            AppDbContext db,
+            IConfiguration configuration) =>
         {
             var ownerId = GetOwnerId(user);
             if (ownerId is null)
@@ -1171,7 +1215,7 @@ internal class Program
                 {
                     Id = opponentId,
                     DisplayName = opponentProfile.DisplayName,
-                    Picture = HasPicture(opponentProfile),
+                    Picture = HasPicture(opponentProfile, configuration),
                 },
                 StartedMonth = challenge.StartMonth,
                 CurrentMonth = currentMonthKey,
