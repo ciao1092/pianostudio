@@ -277,6 +277,33 @@
     margin-bottom: 0;
 }
 
+.challenge-detail-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.55rem;
+}
+
+.abandon-challenge-btn {
+    height: auto;
+    padding: 0.42rem 0.7rem;
+    font-size: 0.78rem;
+    color: var(--danger);
+    background: transparent;
+    border-color: var(--danger-border);
+    box-shadow: none;
+}
+
+.abandon-challenge-btn:not(:disabled):hover {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.abandon-challenge-btn .icon {
+    width: 0.95em;
+    height: 0.95em;
+}
+
 /* ---------- Duel header ---------- */
 
 .duel-header {

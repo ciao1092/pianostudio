@@ -254,6 +254,9 @@
             showPast: true,
 
             async init() {
+                if (window.PianoStudio && window.PianoStudio.syncExcludedStatsSlots) {
+                    await window.PianoStudio.syncExcludedStatsSlots();
+                }
                 this.excludedStatsIds = this.readExcludedStatsIds();
                 try {
                     const authResponse = await fetch("auth-status");
@@ -275,6 +278,7 @@
                     }
 
                     this.slots = await response.json();
+                    this.adoptExcludedStatsFromSlots();
                     this.sortSlots();
                     this.openSlotFromQuery();
                 } catch (error) {

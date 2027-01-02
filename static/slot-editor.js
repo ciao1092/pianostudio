@@ -225,16 +225,60 @@
                     ? window.PianoStudio.setExcludedStatsSlots(ids)
                     : ids;
             },
-            isStatsExcluded(id) {
-                return this.excludedStatsIds.includes(Number(id));
+            adoptExcludedStatsFromSlots() {
+                const ids = this.editorAllSlots()
+                    .filter(slot => slot && slot.excludedFromStats && Number(slot.id) > 0)
+                    .map(slot => Number(slot.id));
+                this.saveExcludedStatsIds(ids);
             },
-            toggleStatsExclusion(slot) {
+            isStatsExcluded(id) {
+                const numericId = Number(id);
+                const slot = this.editorAllSlots().find(item => Number(item.id) === numericId);
+                if (slot && typeof slot.excludedFromStats === "boolean") {
+                    return slot.excludedFromStats;
+                }
+                return this.excludedStatsIds.includes(numericId);
+            },
+            async toggleStatsExclusion(slot) {
                 if (!slot || slot.id === null || slot.id === undefined || slot.id === -1) return;
                 const id = Number(slot.id);
+                if (!this._statsExclusionPending) this._statsExclusionPending = new Set();
+                if (this._statsExclusionPending.has(id)) return;
+                this._statsExclusionPending.add(id);
+
+                const targetSlot = this.editorAllSlots().find(item => Number(item.id) === id);
+                const wasExcluded = this.isStatsExcluded(id);
+                const targetExcluded = !wasExcluded;
+                const previousServerValue = targetSlot ? targetSlot.excludedFromStats : undefined;
+
+                if (targetSlot) targetSlot.excludedFromStats = targetExcluded;
                 const next = new Set(this.excludedStatsIds);
-                if (next.has(id)) next.delete(id);
-                else next.add(id);
+                if (targetExcluded) next.add(id);
+                else next.delete(id);
                 this.saveExcludedStatsIds([...next]);
+
+                try {
+                    const response = await fetch("slot-exclusion", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ id, excluded: targetExcluded }),
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                } catch (error) {
+                    console.error("Failed to update stats exclusion:", error);
+                    if (targetSlot) targetSlot.excludedFromStats = previousServerValue;
+                    const reverted = new Set(this.excludedStatsIds);
+                    if (wasExcluded) reverted.add(id);
+                    else reverted.delete(id);
+                    this.saveExcludedStatsIds([...reverted]);
+                    alert("Impossibile aggiornare l'esclusione dalle statistiche. Riprova.");
+                } finally {
+                    this._statsExclusionPending.delete(id);
+                }
             },
             toggleEditingStatsExclusion() {
                 if (this.editingId === null) return;
@@ -745,7 +789,8 @@
                             startDateTime: dto.startDateTime,
                             endDateTime: dto.endDateTime,
                             materia: dto.materia,
-                            argomento: dto.argomento
+                            argomento: dto.argomento,
+                            excludedFromStats: !!saved.excludedFromStats
                         };
                         this.editorAllSlots().push(slot);
                         this.editorSlotsMutated();
@@ -759,6 +804,9 @@
                             slot.endDateTime = dto.endDateTime;
                             slot.materia = dto.materia;
                             slot.argomento = dto.argomento;
+                            if (typeof saved.excludedFromStats === "boolean") {
+                                slot.excludedFromStats = saved.excludedFromStats;
+                            }
                         }
                         this.editorSlotsMutated();
                         const editedId = dto.id;

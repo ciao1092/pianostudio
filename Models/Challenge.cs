@@ -9,6 +9,8 @@ public class Challenge
 	public required string UserBId { get; set; }
 	public required string StartMonth { get; set; }
 	public DateTime CreatedAt { get; set; }
+	public DateTime? AbandonedAt { get; set; }
+	public string? AbandonedByOwnerId { get; set; }
 }
 
 public class ChallengeMonth

@@ -112,11 +112,61 @@
         return normalized;
     }
 
+    const EXCLUDED_STATS_SYNCED_KEY = "pianostudio.excludedStatsServerSync.v1";
+    let excludedStatsSyncPromise = null;
+
+    function hasExcludedStatsSyncMarker() {
+        try {
+            return window.localStorage.getItem(EXCLUDED_STATS_SYNCED_KEY) === "true";
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function markExcludedStatsSynced() {
+        try {
+            window.localStorage.setItem(EXCLUDED_STATS_SYNCED_KEY, "true");
+        } catch (error) {
+            // Storage unavailable: legacy sync will simply be attempted again.
+        }
+    }
+
+    function syncExcludedStatsSlots() {
+        if (excludedStatsSyncPromise) return excludedStatsSyncPromise;
+
+        excludedStatsSyncPromise = (async () => {
+            const localIds = getExcludedStatsSlots();
+            const idsToSync = hasExcludedStatsSyncMarker() ? [] : localIds;
+            try {
+                const response = await fetch("slot-exclusions/sync", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ ids: idsToSync }),
+                });
+                if (!response.ok) return localIds;
+
+                const data = await response.json();
+                if (data && Array.isArray(data.excludedIds)) {
+                    markExcludedStatsSynced();
+                    return setExcludedStatsSlots(data.excludedIds);
+                }
+            } catch (error) {
+                console.error("Impossibile sincronizzare le esclusioni statistiche:", error);
+            }
+            return localIds;
+        })();
+
+        return excludedStatsSyncPromise;
+    }
+
     window.PianoStudio = window.PianoStudio || {};
     window.PianoStudio.subjectHue = subjectHue;
     window.PianoStudio.isPausa = isPausaSubject;
     window.PianoStudio.getExcludedStatsSlots = getExcludedStatsSlots;
     window.PianoStudio.setExcludedStatsSlots = setExcludedStatsSlots;
+    window.PianoStudio.syncExcludedStatsSlots = syncExcludedStatsSlots;
 
     const COLOR_MODE_KEY = "pianostudio.colorMode";
     const UI_THEME_KEY = "pianostudio.uiTheme";
@@ -456,6 +506,7 @@
     });
 
     function initAppShell() {
+        syncExcludedStatsSlots();
         initStatisticheHint();
         initAppearanceControls();
     }

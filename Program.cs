@@ -272,6 +272,7 @@ internal class Program
         var slots = await db.Slots
             .AsNoTracking()
             .Where(slot => slot.OwnerId == ownerId &&
+                !slot.ExcludedFromStats &&
                 slot.StartDateTime < monthEnd &&
                 slot.EndDateTime > monthStart)
             .ToListAsync();
@@ -778,7 +779,7 @@ internal class Program
 
             foreach (var slot in slots)
             {
-                if (excludedSlotIds.Contains(slot.Id))
+                if (slot.ExcludedFromStats || excludedSlotIds.Contains(slot.Id))
                 {
                     continue;
                 }
@@ -944,7 +945,9 @@ internal class Program
 
             var challenges = await db.Challenges
                 .AsNoTracking()
-                .Where(challenge => challenge.UserAId == ownerId || challenge.UserBId == ownerId)
+                .Where(challenge =>
+                    (challenge.UserAId == ownerId || challenge.UserBId == ownerId) &&
+                    challenge.AbandonedAt == null)
                 .OrderBy(challenge => challenge.CreatedAt)
                 .ToListAsync();
 
@@ -1003,6 +1006,7 @@ internal class Program
             var challenge = await db.Challenges
                 .AsNoTracking()
                 .FirstOrDefaultAsync(item => item.Id == id &&
+                    item.AbandonedAt == null &&
                     (item.UserAId == ownerId || item.UserBId == ownerId));
             if (challenge is null)
             {
@@ -1173,7 +1177,10 @@ internal class Program
                 : (opponentId, ownerId);
 
             var challenge = await db.Challenges
-                .FirstOrDefaultAsync(item => item.UserAId == userAId && item.UserBId == userBId);
+                .FirstOrDefaultAsync(item =>
+                    item.UserAId == userAId &&
+                    item.UserBId == userBId &&
+                    item.AbandonedAt == null);
             if (challenge is null)
             {
                 var today = DateTime.Today;
@@ -1185,20 +1192,100 @@ internal class Program
                     CreatedAt = DateTime.UtcNow,
                 };
                 db.Challenges.Add(challenge);
-                try
-                {
-                    await db.SaveChangesAsync();
-                }
-                catch (DbUpdateException)
-                {
-                    db.Entry(challenge).State = EntityState.Detached;
-                    challenge = await db.Challenges
-                        .AsNoTracking()
-                        .FirstAsync(item => item.UserAId == userAId && item.UserBId == userBId);
-                }
+                await db.SaveChangesAsync();
             }
 
             return Results.Ok(new { Id = challenge.Id });
+        }).RequireAuthorization();
+
+        app.MapPost("/competition/challenges/{id:int}/abandon", async (int id, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var challenge = await db.Challenges
+                .FirstOrDefaultAsync(item => item.Id == id &&
+                    item.AbandonedAt == null &&
+                    (item.UserAId == ownerId || item.UserBId == ownerId));
+            if (challenge is null)
+            {
+                return Results.NotFound();
+            }
+
+            challenge.AbandonedAt = DateTime.UtcNow;
+            challenge.AbandonedByOwnerId = ownerId;
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new { Id = challenge.Id });
+        }).RequireAuthorization();
+
+        app.MapPost("/slot-exclusion", async (SlotExclusionRequest request, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var slot = await db.Slots
+                .FirstOrDefaultAsync(item => item.Id == request.Id && item.OwnerId == ownerId);
+            if (slot is null)
+            {
+                return Results.NotFound();
+            }
+
+            slot.ExcludedFromStats = request.Excluded;
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new
+            {
+                slot.Id,
+                slot.ExcludedFromStats,
+            });
+        }).RequireAuthorization();
+
+        app.MapPost("/slot-exclusions/sync", async (SlotExclusionSyncRequest request, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var requestedIds = (request.Ids ?? [])
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (requestedIds.Count > 0)
+            {
+                var slotsToExclude = await db.Slots
+                    .Where(slot => slot.OwnerId == ownerId &&
+                        requestedIds.Contains(slot.Id) &&
+                        !slot.ExcludedFromStats)
+                    .ToListAsync();
+                foreach (var slot in slotsToExclude)
+                {
+                    slot.ExcludedFromStats = true;
+                }
+
+                if (slotsToExclude.Count > 0)
+                {
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            var excludedIds = await db.Slots
+                .AsNoTracking()
+                .Where(slot => slot.OwnerId == ownerId && slot.ExcludedFromStats)
+                .Select(slot => slot.Id)
+                .OrderBy(id => id)
+                .ToListAsync();
+
+            return Results.Ok(new { ExcludedIds = excludedIds });
         }).RequireAuthorization();
 
         app.MapPost("/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>
@@ -1255,6 +1342,7 @@ internal class Program
                         EndDateTime = updatedSlot.EndDateTime,
                         Materia = updatedSlot.Materia ?? "",
                         Argomento = updatedSlot.Argomento ?? "",
+                        ExcludedFromStats = updatedSlot.ExcludedFromStats ?? false,
                         OwnerId = ownerId
                     };
 
@@ -1270,6 +1358,10 @@ internal class Program
                 slot.EndDateTime = updatedSlot.EndDateTime;
                 slot.Materia = updatedSlot.Materia ?? string.Empty;
                 slot.Argomento = updatedSlot.Argomento ?? string.Empty;
+                if (updatedSlot.ExcludedFromStats.HasValue)
+                {
+                    slot.ExcludedFromStats = updatedSlot.ExcludedFromStats.Value;
+                }
             }
 
             await db.SaveChangesAsync();
@@ -1279,6 +1371,22 @@ internal class Program
             foreach (var (entity, dto) in createdSlots)
             {
                 dto.Id = entity.Id;
+            }
+
+            foreach (var updatedSlot in updatedSlots)
+            {
+                if (ownedSlots.TryGetValue(updatedSlot.Id, out var slot))
+                {
+                    updatedSlot.ExcludedFromStats = slot.ExcludedFromStats;
+                }
+                else if (updatedSlot.Id != -1)
+                {
+                    updatedSlot.ExcludedFromStats ??= false;
+                }
+                else
+                {
+                    updatedSlot.ExcludedFromStats ??= false;
+                }
             }
 
             return Results.Ok(updatedSlots);

@@ -10,6 +10,7 @@
     let selectedMonth = null;
     let detailSequence = 0;
     let creatingChallenge = false;
+    let abandoningChallenge = false;
 
     function escapeHtml(value) {
         return String(value ?? "")
@@ -392,6 +393,10 @@
         $("loading").hidden = false;
 
         try {
+            if (window.PianoStudio && window.PianoStudio.syncExcludedStatsSlots) {
+                await window.PianoStudio.syncExcludedStatsSlots();
+            }
+
             if (!currentUser) {
                 const userResponse = await fetch("user");
                 if (userResponse.ok) {
@@ -519,8 +524,62 @@
         }
     }
 
+    async function abandonChallenge() {
+        if (abandoningChallenge || !detail) return;
+        const opponentName = detail.opponent.displayName;
+        if (!window.confirm(`Abbandonare la sfida con ${opponentName}? La sfida in corso verrà chiusa.`)) {
+            return;
+        }
+
+        abandoningChallenge = true;
+        const button = $("abandon-challenge-btn");
+        button.disabled = true;
+
+        let abandoned = false;
+        try {
+            const response = await fetch(`competition/challenges/${detail.id}/abandon`, {
+                method: "POST",
+            });
+            if (response.status === 401) {
+                throw new Error("Sessione scaduta.");
+            }
+            if (response.status === 404) {
+                abandoned = true;
+            } else if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            } else {
+                abandoned = true;
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Impossibile abbandonare la sfida. Riprova.");
+            return;
+        } finally {
+            abandoningChallenge = false;
+            button.disabled = false;
+        }
+
+        if (!abandoned) return;
+
+        selectedChallengeId = null;
+        selectedMonth = null;
+        detail = null;
+        updateUrl();
+        renderSidebar();
+        renderDetail();
+
+        try {
+            const data = await fetchOverview();
+            await applyOverview(data);
+        } catch (error) {
+            console.error(error);
+            showError("Sfida abbandonata, ma non è stato possibile aggiornare l'elenco. Ricarica la pagina.");
+        }
+    }
+
     function setupEvents() {
         $("new-challenge-btn").addEventListener("click", openChallengeModal);
+        $("abandon-challenge-btn").addEventListener("click", abandonChallenge);
         $("detail-empty-new").addEventListener("click", openChallengeModal);
         $("challenge-modal-close").addEventListener("click", closeChallengeModal);
         $("challenge-modal").addEventListener("click", (event) => {

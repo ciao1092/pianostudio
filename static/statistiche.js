@@ -1122,6 +1122,10 @@
         $("loading").hidden = false;
 
         try {
+            if (window.PianoStudio && window.PianoStudio.syncExcludedStatsSlots) {
+                await window.PianoStudio.syncExcludedStatsSlots();
+            }
+
             const params = new URLSearchParams();
             if (currentRange && currentRange.from) params.set("from", dateKey(currentRange.from));
             if (currentRange && currentRange.to) params.set("to", dateKey(currentRange.to));

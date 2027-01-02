@@ -468,6 +468,9 @@
                 canSharePdfSupported: false,
 
                 async init() {
+                    if (window.PianoStudio && window.PianoStudio.syncExcludedStatsSlots) {
+                        await window.PianoStudio.syncExcludedStatsSlots();
+                    }
                     this.excludedStatsIds = this.readExcludedStatsIds();
                     this.setDefaultDate();
                     this.canSharePdfSupported = this.detectPdfShareSupport();
@@ -650,6 +653,7 @@
                             (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime),
                         );
                         this.schedule = slots;
+                        this.adoptExcludedStatsFromSlots();
                         this.loaded = true;
                         this.fsError = "";
                         this.lastUpdated = new Date();

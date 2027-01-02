@@ -20,6 +20,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 		modelBuilder.Entity<Slot>()
 			.HasIndex(slot => slot.OwnerId);
 
+		modelBuilder.Entity<Slot>()
+			.Property(slot => slot.ExcludedFromStats)
+			.HasDefaultValue(false);
+
 		modelBuilder.Entity<AppUser>()
 			.Property(appUser => appUser.OwnerId)
 			.HasMaxLength(512)
@@ -54,11 +58,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			.IsRequired();
 
 		modelBuilder.Entity<Challenge>()
-			.HasIndex(challenge => new { challenge.UserAId, challenge.UserBId })
-			.IsUnique();
+			.Property(challenge => challenge.AbandonedByOwnerId)
+			.HasMaxLength(512);
+
+		modelBuilder.Entity<Challenge>()
+			.HasIndex(challenge => new { challenge.UserAId, challenge.UserBId });
 
 		modelBuilder.Entity<Challenge>()
 			.HasIndex(challenge => challenge.UserBId);
+
+		modelBuilder.Entity<Challenge>()
+			.HasIndex(challenge => challenge.AbandonedAt);
 
 		modelBuilder.Entity<ChallengeMonth>()
 			.Property(challengeMonth => challengeMonth.Month)
