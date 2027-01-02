@@ -58,6 +58,338 @@ internal class Program
 
     static double ToMinutes(double seconds) => Math.Round(seconds / 60.0, 1);
 
+    static string GetDisplayName(ClaimsPrincipal user)
+    {
+        var fullName = $"{user.FindFirstValue(ClaimTypes.GivenName)} {user.FindFirstValue(ClaimTypes.Surname)}".Trim();
+        if (!string.IsNullOrWhiteSpace(fullName))
+        {
+            return fullName;
+        }
+
+        var userName = user.Identity?.Name?.Trim();
+        return string.IsNullOrWhiteSpace(userName) ? "Utente" : userName;
+    }
+
+    static string FallbackDisplayName(string ownerId)
+    {
+        var value = ownerId;
+        if (value.StartsWith("local:", StringComparison.OrdinalIgnoreCase))
+        {
+            value = value["local:".Length..];
+        }
+        else if (value.StartsWith("oidc:", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = value.Split(':', StringSplitOptions.RemoveEmptyEntries);
+            value = parts.Length > 0 ? parts[^1] : value;
+        }
+
+        value = value.Replace('_', ' ').Replace('.', ' ').Trim();
+        if (value.Length > 24)
+        {
+            value = value[..8] + "…";
+        }
+
+        if (value.Length == 0)
+        {
+            return "Utente";
+        }
+
+        return char.ToUpper(value[0], CultureInfo.InvariantCulture) + value[1..];
+    }
+
+    static string MonthKey(DateTime monthStart) =>
+        monthStart.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    static DateTime? TryParseMonthKey(string? monthKey)
+    {
+        if (string.IsNullOrWhiteSpace(monthKey))
+        {
+            return null;
+        }
+
+        return DateTime.TryParseExact(
+            $"{monthKey.Trim()}-01",
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var parsed)
+            ? parsed
+            : null;
+    }
+
+    static string CompareWinner(CompetitionStatsDto me, CompetitionStatsDto opponent)
+    {
+        if (me.Seconds > opponent.Seconds) return "me";
+        if (opponent.Seconds > me.Seconds) return "opponent";
+        return "tie";
+    }
+
+    static async Task<AppUser> EnsureUserProfileAsync(ClaimsPrincipal user, string ownerId, AppDbContext db)
+    {
+        var displayName = GetDisplayName(user);
+        var picture = user.FindFirstValue("picture");
+        if (string.IsNullOrWhiteSpace(picture))
+        {
+            picture = null;
+        }
+
+        var profile = await db.AppUsers.FirstOrDefaultAsync(appUser => appUser.OwnerId == ownerId);
+        var now = DateTime.UtcNow;
+        if (profile is null)
+        {
+            profile = new AppUser
+            {
+                OwnerId = ownerId,
+                DisplayName = displayName,
+                PictureUrl = picture,
+                LastSeenAt = now,
+            };
+            db.AppUsers.Add(profile);
+            try
+            {
+                await db.SaveChangesAsync();
+                return profile;
+            }
+            catch (DbUpdateException)
+            {
+                db.Entry(profile).State = EntityState.Detached;
+                return await db.AppUsers.FirstAsync(appUser => appUser.OwnerId == ownerId);
+            }
+        }
+
+        var changed = false;
+        if (profile.DisplayName != displayName)
+        {
+            profile.DisplayName = displayName;
+            changed = true;
+        }
+
+        if (profile.PictureUrl != picture)
+        {
+            profile.PictureUrl = picture;
+            changed = true;
+        }
+
+        if (changed || now - profile.LastSeenAt > TimeSpan.FromMinutes(5))
+        {
+            profile.LastSeenAt = now;
+            await db.SaveChangesAsync();
+        }
+
+        return profile;
+    }
+
+    static async Task<AppUser> GetOrCreateProfileAsync(AppDbContext db, string ownerId)
+    {
+        var profile = await db.AppUsers.FirstOrDefaultAsync(appUser => appUser.OwnerId == ownerId);
+        if (profile is not null)
+        {
+            return profile;
+        }
+
+        profile = new AppUser
+        {
+            OwnerId = ownerId,
+            DisplayName = FallbackDisplayName(ownerId),
+            LastSeenAt = DateTime.UtcNow,
+        };
+        db.AppUsers.Add(profile);
+        try
+        {
+            await db.SaveChangesAsync();
+            return profile;
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(profile).State = EntityState.Detached;
+            return await db.AppUsers.FirstAsync(appUser => appUser.OwnerId == ownerId);
+        }
+    }
+
+    static async Task<List<AppUser>> GetKnownUsersAsync(AppDbContext db, string currentOwnerId)
+    {
+        var users = await db.AppUsers
+            .Where(appUser => appUser.OwnerId != currentOwnerId)
+            .ToListAsync();
+
+        var knownIds = users.Select(appUser => appUser.OwnerId).ToHashSet(StringComparer.Ordinal);
+        var slotOwnerIds = await db.Slots
+            .AsNoTracking()
+            .Where(slot => slot.OwnerId != currentOwnerId)
+            .Select(slot => slot.OwnerId)
+            .Distinct()
+            .ToListAsync();
+
+        var addedUsers = new List<AppUser>();
+        foreach (var ownerId in slotOwnerIds)
+        {
+            if (!knownIds.Add(ownerId))
+            {
+                continue;
+            }
+
+            var placeholder = new AppUser
+            {
+                OwnerId = ownerId,
+                DisplayName = FallbackDisplayName(ownerId),
+                LastSeenAt = DateTime.UtcNow,
+            };
+            db.AppUsers.Add(placeholder);
+            users.Add(placeholder);
+            addedUsers.Add(placeholder);
+        }
+
+        if (addedUsers.Count > 0)
+        {
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                foreach (var addedUser in addedUsers)
+                {
+                    db.Entry(addedUser).State = EntityState.Detached;
+                }
+
+                users = await db.AppUsers
+                    .Where(appUser => appUser.OwnerId != currentOwnerId)
+                    .ToListAsync();
+            }
+        }
+
+        return users
+            .OrderBy(appUser => appUser.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    static async Task<CompetitionStatsDto> ComputeMonthStatsAsync(
+        AppDbContext db,
+        string ownerId,
+        DateTime monthStart,
+        DateTime monthEnd)
+    {
+        var slots = await db.Slots
+            .AsNoTracking()
+            .Where(slot => slot.OwnerId == ownerId &&
+                slot.StartDateTime < monthEnd &&
+                slot.EndDateTime > monthStart)
+            .ToListAsync();
+
+        var subjectSeconds = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var activeDays = new HashSet<DateOnly>();
+        double totalSeconds = 0;
+        double longestSessionSeconds = 0;
+        var sessions = 0;
+
+        foreach (var slot in slots)
+        {
+            var start = slot.StartDateTime;
+            var end = slot.EndDateTime;
+            if (start < monthStart) start = monthStart;
+            if (end > monthEnd) end = monthEnd;
+
+            var duration = (end - start).TotalSeconds;
+            if (duration <= 0)
+            {
+                continue;
+            }
+
+            if ((slot.Materia ?? string.Empty).Contains("pausa", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            sessions++;
+            totalSeconds += duration;
+            longestSessionSeconds = Math.Max(longestSessionSeconds, duration);
+
+            var materia = (slot.Materia ?? string.Empty).Trim();
+            var subjectKey = materia.Length == 0 ? "Senza materia" : materia;
+            subjectSeconds[subjectKey] = subjectSeconds.GetValueOrDefault(subjectKey) + duration;
+
+            var cursor = start;
+            while (cursor < end)
+            {
+                var nextDay = cursor.Date.AddDays(1);
+                var next = end < nextDay ? end : nextDay;
+                activeDays.Add(DateOnly.FromDateTime(cursor));
+                cursor = next;
+            }
+        }
+
+        return new CompetitionStatsDto
+        {
+            Minutes = ToMinutes(totalSeconds),
+            Seconds = totalSeconds,
+            Sessions = sessions,
+            ActiveDays = activeDays.Count,
+            LongestSessionMinutes = ToMinutes(longestSessionSeconds),
+            AverageSessionMinutes = sessions > 0 ? ToMinutes(totalSeconds / sessions) : 0,
+            Subjects = subjectSeconds
+                .OrderByDescending(entry => entry.Value)
+                .Select(entry => new CompetitionSubjectDto
+                {
+                    Materia = entry.Key,
+                    Minutes = ToMinutes(entry.Value),
+                })
+                .ToList(),
+        };
+    }
+
+    static ChallengeMonth BuildMonthSnapshot(
+        int challengeId,
+        string month,
+        string userAId,
+        string userBId,
+        CompetitionStatsDto userAStats,
+        CompetitionStatsDto userBStats)
+    {
+        string? winnerOwnerId = null;
+        if (userAStats.Seconds > userBStats.Seconds)
+        {
+            winnerOwnerId = userAId;
+        }
+        else if (userBStats.Seconds > userAStats.Seconds)
+        {
+            winnerOwnerId = userBId;
+        }
+
+        return new ChallengeMonth
+        {
+            ChallengeId = challengeId,
+            Month = month,
+            UserAMinutes = userAStats.Minutes,
+            UserBMinutes = userBStats.Minutes,
+            UserASessions = userAStats.Sessions,
+            UserBSessions = userBStats.Sessions,
+            UserAActiveDays = userAStats.ActiveDays,
+            UserBActiveDays = userBStats.ActiveDays,
+            UserALongestSessionMinutes = userAStats.LongestSessionMinutes,
+            UserBLongestSessionMinutes = userBStats.LongestSessionMinutes,
+            UserAAverageSessionMinutes = userAStats.AverageSessionMinutes,
+            UserBAverageSessionMinutes = userBStats.AverageSessionMinutes,
+            WinnerOwnerId = winnerOwnerId,
+            FinalizedAt = DateTime.UtcNow,
+        };
+    }
+
+    static CompetitionStatsDto StatsFromSnapshot(
+        double minutes,
+        int sessions,
+        int activeDays,
+        double longestSessionMinutes,
+        double averageSessionMinutes) =>
+        new()
+        {
+            Minutes = minutes,
+            Seconds = minutes * 60,
+            Sessions = sessions,
+            ActiveDays = activeDays,
+            LongestSessionMinutes = longestSessionMinutes,
+            AverageSessionMinutes = averageSessionMinutes,
+        };
+
     public static void Main(string[] args)
     {
         var contentTypeProvider = new FileExtensionContentTypeProvider();
@@ -195,8 +527,14 @@ internal class Program
             });
         }).RequireAuthorization();
 
-        app.MapGet("/user", (ClaimsPrincipal user) =>
+        app.MapGet("/user", async (ClaimsPrincipal user, AppDbContext db) =>
         {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is not null)
+            {
+                await EnsureUserProfileAsync(user, ownerId, db);
+            }
+
             return Results.Ok(new
             {
                 UserName = user.Identity?.Name,
@@ -581,6 +919,286 @@ internal class Program
                 Hours = hours,
                 Days = days
             });
+        }).RequireAuthorization();
+
+        app.MapGet("/competition/overview", async (ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            await EnsureUserProfileAsync(user, ownerId, db);
+
+            var today = DateTime.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var monthEnd = monthStart.AddMonths(1);
+            var currentMonthKey = MonthKey(monthStart);
+
+            var users = await GetKnownUsersAsync(db, ownerId);
+            var displayNames = users.ToDictionary(
+                appUser => appUser.OwnerId,
+                appUser => appUser.DisplayName,
+                StringComparer.Ordinal);
+
+            var challenges = await db.Challenges
+                .AsNoTracking()
+                .Where(challenge => challenge.UserAId == ownerId || challenge.UserBId == ownerId)
+                .OrderBy(challenge => challenge.CreatedAt)
+                .ToListAsync();
+
+            var challengeSummaries = new List<object>();
+            foreach (var challenge in challenges)
+            {
+                var opponentId = challenge.UserAId == ownerId ? challenge.UserBId : challenge.UserAId;
+                if (!displayNames.TryGetValue(opponentId, out var opponentName))
+                {
+                    var opponentProfile = await GetOrCreateProfileAsync(db, opponentId);
+                    opponentName = opponentProfile.DisplayName;
+                    displayNames[opponentId] = opponentName;
+                }
+
+                var meStats = await ComputeMonthStatsAsync(db, ownerId, monthStart, monthEnd);
+                var opponentStats = await ComputeMonthStatsAsync(db, opponentId, monthStart, monthEnd);
+
+                challengeSummaries.Add(new
+                {
+                    Id = challenge.Id,
+                    Opponent = new
+                    {
+                        Id = opponentId,
+                        DisplayName = opponentName,
+                    },
+                    StartedMonth = challenge.StartMonth,
+                    Month = currentMonthKey,
+                    Me = meStats,
+                    OpponentStats = opponentStats,
+                    Winner = CompareWinner(meStats, opponentStats),
+                });
+            }
+
+            return Results.Ok(new
+            {
+                CurrentMonth = currentMonthKey,
+                Users = users.Select(appUser => new
+                {
+                    Id = appUser.OwnerId,
+                    DisplayName = appUser.DisplayName,
+                }).ToList(),
+                Challenges = challengeSummaries,
+            });
+        }).RequireAuthorization();
+
+        app.MapGet("/competition/challenges/{id:int}", async (int id, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            await EnsureUserProfileAsync(user, ownerId, db);
+
+            var challenge = await db.Challenges
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == id &&
+                    (item.UserAId == ownerId || item.UserBId == ownerId));
+            if (challenge is null)
+            {
+                return Results.NotFound();
+            }
+
+            var opponentId = challenge.UserAId == ownerId ? challenge.UserBId : challenge.UserAId;
+            var opponentProfile = await GetOrCreateProfileAsync(db, opponentId);
+
+            var today = DateTime.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var monthEnd = monthStart.AddMonths(1);
+            var currentMonthKey = MonthKey(monthStart);
+
+            var startMonth = TryParseMonthKey(challenge.StartMonth) ?? monthStart;
+            if (startMonth > monthStart)
+            {
+                startMonth = monthStart;
+            }
+
+            var archivedMonths = await db.ChallengeMonths
+                .Where(item => item.ChallengeId == challenge.Id)
+                .ToListAsync();
+            var archivedKeys = archivedMonths
+                .Select(item => item.Month)
+                .ToHashSet(StringComparer.Ordinal);
+
+            var addedMonths = new List<ChallengeMonth>();
+            for (var month = startMonth; month < monthStart; month = month.AddMonths(1))
+            {
+                var monthKey = MonthKey(month);
+                if (archivedKeys.Contains(monthKey))
+                {
+                    continue;
+                }
+
+                var userAStats = await ComputeMonthStatsAsync(
+                    db, challenge.UserAId, month, month.AddMonths(1));
+                var userBStats = await ComputeMonthStatsAsync(
+                    db, challenge.UserBId, month, month.AddMonths(1));
+                var snapshot = BuildMonthSnapshot(
+                    challenge.Id,
+                    monthKey,
+                    challenge.UserAId,
+                    challenge.UserBId,
+                    userAStats,
+                    userBStats);
+                db.ChallengeMonths.Add(snapshot);
+                archivedMonths.Add(snapshot);
+                addedMonths.Add(snapshot);
+                archivedKeys.Add(monthKey);
+            }
+
+            if (addedMonths.Count > 0)
+            {
+                try
+                {
+                    await db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    // Another request archived the same month at the same time.
+                    foreach (var addedMonth in addedMonths)
+                    {
+                        db.Entry(addedMonth).State = EntityState.Detached;
+                    }
+
+                    archivedMonths = await db.ChallengeMonths
+                        .AsNoTracking()
+                        .Where(item => item.ChallengeId == challenge.Id)
+                        .ToListAsync();
+                }
+            }
+
+            var meIsUserA = challenge.UserAId == ownerId;
+            var months = new List<object>();
+
+            var currentMe = await ComputeMonthStatsAsync(db, ownerId, monthStart, monthEnd);
+            var currentOpponent = await ComputeMonthStatsAsync(db, opponentId, monthStart, monthEnd);
+            months.Add(new
+            {
+                Month = currentMonthKey,
+                IsCurrent = true,
+                Me = currentMe,
+                OpponentStats = currentOpponent,
+                Winner = CompareWinner(currentMe, currentOpponent),
+                FinalizedAt = (DateTime?)null,
+            });
+
+            foreach (var snapshot in archivedMonths
+                .Where(item => string.CompareOrdinal(item.Month, currentMonthKey) < 0)
+                .OrderByDescending(item => item.Month, StringComparer.Ordinal))
+            {
+                var userAStats = StatsFromSnapshot(
+                    snapshot.UserAMinutes,
+                    snapshot.UserASessions,
+                    snapshot.UserAActiveDays,
+                    snapshot.UserALongestSessionMinutes,
+                    snapshot.UserAAverageSessionMinutes);
+                var userBStats = StatsFromSnapshot(
+                    snapshot.UserBMinutes,
+                    snapshot.UserBSessions,
+                    snapshot.UserBActiveDays,
+                    snapshot.UserBLongestSessionMinutes,
+                    snapshot.UserBAverageSessionMinutes);
+
+                var meStats = meIsUserA ? userAStats : userBStats;
+                var opponentStats = meIsUserA ? userBStats : userAStats;
+                var winner = snapshot.WinnerOwnerId is null
+                    ? "tie"
+                    : snapshot.WinnerOwnerId == ownerId ? "me" : "opponent";
+
+                months.Add(new
+                {
+                    Month = snapshot.Month,
+                    IsCurrent = false,
+                    Me = meStats,
+                    OpponentStats = opponentStats,
+                    Winner = winner,
+                    FinalizedAt = (DateTime?)snapshot.FinalizedAt,
+                });
+            }
+
+            return Results.Ok(new
+            {
+                Id = challenge.Id,
+                Opponent = new
+                {
+                    Id = opponentId,
+                    DisplayName = opponentProfile.DisplayName,
+                },
+                StartedMonth = challenge.StartMonth,
+                CurrentMonth = currentMonthKey,
+                Months = months,
+            });
+        }).RequireAuthorization();
+
+        app.MapPost("/competition/challenges", async (ChallengeRequest request, ClaimsPrincipal user, AppDbContext db) =>
+        {
+            var ownerId = GetOwnerId(user);
+            if (ownerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var opponentId = request.OpponentId?.Trim();
+            if (string.IsNullOrWhiteSpace(opponentId) ||
+                opponentId.Length > 512 ||
+                string.Equals(opponentId, ownerId, StringComparison.Ordinal))
+            {
+                return Results.BadRequest();
+            }
+
+            await EnsureUserProfileAsync(user, ownerId, db);
+
+            var opponentExists =
+                await db.AppUsers.AnyAsync(appUser => appUser.OwnerId == opponentId) ||
+                await db.Slots.AnyAsync(slot => slot.OwnerId == opponentId);
+            if (!opponentExists)
+            {
+                return Results.NotFound();
+            }
+
+            await GetOrCreateProfileAsync(db, opponentId);
+
+            var (userAId, userBId) = string.CompareOrdinal(ownerId, opponentId) <= 0
+                ? (ownerId, opponentId)
+                : (opponentId, ownerId);
+
+            var challenge = await db.Challenges
+                .FirstOrDefaultAsync(item => item.UserAId == userAId && item.UserBId == userBId);
+            if (challenge is null)
+            {
+                var today = DateTime.Today;
+                challenge = new Challenge
+                {
+                    UserAId = userAId,
+                    UserBId = userBId,
+                    StartMonth = MonthKey(new DateTime(today.Year, today.Month, 1)),
+                    CreatedAt = DateTime.UtcNow,
+                };
+                db.Challenges.Add(challenge);
+                try
+                {
+                    await db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    db.Entry(challenge).State = EntityState.Detached;
+                    challenge = await db.Challenges
+                        .AsNoTracking()
+                        .FirstAsync(item => item.UserAId == userAId && item.UserBId == userBId);
+                }
+            }
+
+            return Results.Ok(new { Id = challenge.Id });
         }).RequireAuthorization();
 
         app.MapPost("/update", async (List<SlotUpdateDto> updatedSlots, ClaimsPrincipal user, AppDbContext db) =>

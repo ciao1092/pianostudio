@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="it" data-theme-mode="auto" data-ui-theme="classic">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Competizione – Piano di studio</title>
+    <script src="appearance-init.js"></script>
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="competition.css" />
+    <script defer src="ui.js"></script>
+    <script defer src="competition.js"></script>
+</head>
+
+<body>
+    <div class="container-competition">
+        <header class="page-header">
+            <div class="page-header-left">
+                <a href="./" class="toolbar-link">
+                    <button type="button" class="back-button">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        Torna al piano
+                    </button>
+                </a>
+            </div>
+
+            <div class="page-header-center">
+                <h1>Competizione</h1>
+
+                <div class="page-subtitle">
+                    <span id="current-date"></span>
+                    —
+                    <span class="current-time" id="current-time"></span>
+                </div>
+            </div>
+
+            <div class="page-header-actions" id="header-actions" hidden>
+                <button type="button" class="icon-button" id="fullscreen-btn"
+                    title="Schermo intero" aria-label="Schermo intero">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+                        <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+                        <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+                        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+                    </svg>
+                </button>
+                <details class="user-menu">
+                    <summary class="user-menu-trigger">
+                        <span class="avatar" aria-hidden="true">
+                            <span id="avatar-initial">?</span>
+                            <img id="avatar-image" alt="" hidden />
+                        </span>
+                        <span class="user-menu-name" id="user-name"></span>
+                        <small class="user-menu-local" id="user-local" hidden>(local user)</small>
+                        <svg class="icon user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
+                    <div class="user-menu-panel">
+                        <a href="statistiche" class="user-menu-item">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                            Statistiche
+                        </a>
+                        <a href="competition" class="user-menu-item">
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                                <path d="M4 22h16"></path>
+                                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                            </svg>
+                            Competizione
+                        </a>
+                        <form method="post" action="logout" class="user-menu-logout">
+                            <button type="submit" class="user-menu-item">
+                                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                    <polyline points="16 17 21 12 16 7"></polyline>
+                                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                                </svg>
+                                Log out
+                            </button>
+                        </form>
+                    </div>
+                </details>
+            </div>
+        </header>
+
+        <div id="loading" class="state-card" role="status">Caricamento competizione…</div>
+
+        <div id="error" class="state-card error" role="alert" hidden>
+            <div id="error-message">Impossibile caricare la competizione.</div>
+            <button type="button" class="retry-btn" id="retry-btn">Riprova</button>
+        </div>
+
+        <div id="app" class="competition-layout" hidden>
+            <aside class="competition-sidebar" aria-label="Sfide">
+                <div class="sidebar-head">
+                    <div>
+                        <h2>Avversari</h2>
+                        <p class="sidebar-sub">Le tue sfide mensili</p>
+                    </div>
+                    <button type="button" id="new-challenge-btn" class="button-primary new-challenge-btn"
+                        title="Scegli un altro utente da sfidare">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Nuova
+                    </button>
+                </div>
+
+                <div id="challenge-list" class="challenge-list" role="list"></div>
+
+                <div id="sidebar-empty" class="sidebar-empty" hidden>
+                    <p>Non hai ancora sfidato nessuno.</p>
+                    <p>Lancia una nuova sfida e confronta i tuoi progressi mese dopo mese.</p>
+                </div>
+            </aside>
+
+            <main class="competition-main">
+                <section id="detail-empty" class="state-card empty">
+                    <h2>Nessuna sfida selezionata</h2>
+                    <p>Scegli un avversario dall'elenco a sinistra oppure inizia una nuova sfida.</p>
+                    <button type="button" id="detail-empty-new" class="button-primary">Nuova sfida</button>
+                </section>
+
+                <section id="challenge-detail" hidden>
+                    <div class="duel-header card">
+                        <div class="duel-side duel-me">
+                            <span class="duel-avatar" id="me-avatar" aria-hidden="true">?</span>
+                            <div class="duel-side-text">
+                                <span class="duel-role">Tu</span>
+                                <strong id="me-name">Tu</strong>
+                            </div>
+                        </div>
+                        <div class="duel-center">
+                            <span class="duel-month" id="selected-month-label"></span>
+                            <span class="duel-status" id="duel-status"></span>
+                        </div>
+                        <div class="duel-side duel-opponent">
+                            <span class="duel-avatar avatar-opponent" id="opponent-avatar" aria-hidden="true">?</span>
+                            <div class="duel-side-text">
+                                <span class="duel-role">Avversario</span>
+                                <strong id="opponent-name"></strong>
+                            </div>
+                            <span class="duel-opponent-spacer" aria-hidden="true"></span>
+                        </div>
+                    </div>
+
+                    <article class="card duel-score">
+                        <div class="duel-score-values">
+                            <div class="score-side score-me">
+                                <strong id="me-total">0m</strong>
+                                <span>Il tuo tempo</span>
+                            </div>
+                            <div class="score-center">
+                                <span class="winner-banner" id="winner-banner"></span>
+                                <small class="margin-label" id="margin-label"></small>
+                            </div>
+                            <div class="score-side score-opponent">
+                                <strong id="opp-total">0m</strong>
+                                <span id="opp-score-name"></span>
+                            </div>
+                        </div>
+                        <div class="duel-bar" aria-hidden="true">
+                            <div class="duel-bar-me" id="duel-bar-me"></div>
+                            <div class="duel-bar-opp" id="duel-bar-opp"></div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Confronto statistiche</h2>
+                                <p class="card-sub" id="comparison-sub">Confronto del mese selezionato</p>
+                            </div>
+                        </div>
+                        <div id="metrics-table" class="metrics-table"></div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Storico mensile</h2>
+                                <p class="card-sub">Ogni mese inizia una nuova sfida: qui restano i vincitori dei mesi passati</p>
+                            </div>
+                        </div>
+                        <div id="history-list" class="history-list"></div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div id="challenge-modal" class="competition-modal-backdrop" hidden>
+        <div class="competition-modal" role="dialog" aria-modal="true" aria-labelledby="challenge-modal-title">
+            <div class="competition-modal-head">
+                <div>
+                    <h2 id="challenge-modal-title">Nuova sfida</h2>
+                    <p class="competition-modal-sub">Scegli l'utente che vuoi sfidare. La sfida dura fino alla fine del mese.</p>
+                </div>
+                <button type="button" class="icon-button" id="challenge-modal-close" aria-label="Chiudi">×</button>
+            </div>
+
+            <input type="search" id="user-search" class="search-input competition-search"
+                placeholder="Cerca utente…" aria-label="Cerca utente" autocomplete="off" />
+
+            <p id="modal-error" class="modal-error" role="alert" hidden></p>
+
+            <div id="user-picker-list" class="user-picker-list" role="list"></div>
+            <div id="user-picker-empty" class="user-picker-empty" hidden>
+                Nessun altro utente disponibile da sfidare.
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
