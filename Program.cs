@@ -124,6 +124,65 @@ internal class Program
         return "tie";
     }
 
+    static bool IsUsablePictureUrl(string? picture) =>
+        !string.IsNullOrWhiteSpace(picture) &&
+        Uri.TryCreate(picture, UriKind.Absolute, out var pictureUri) &&
+        (pictureUri.Scheme == Uri.UriSchemeHttp || pictureUri.Scheme == Uri.UriSchemeHttps);
+
+    static async Task<IResult> ProxyPictureAsync(
+        string? picture,
+        IHttpClientFactory httpClientFactory,
+        HttpContext ctx)
+    {
+        if (!IsUsablePictureUrl(picture))
+        {
+            return Results.NotFound();
+        }
+
+        var pictureUri = new Uri(picture!);
+        try
+        {
+            var client = httpClientFactory.CreateClient();
+            using var response = await client.GetAsync(
+                pictureUri, HttpCompletionOption.ResponseHeadersRead, ctx.RequestAborted);
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (mediaType is null || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.NotFound();
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(ctx.RequestAborted);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[8192];
+            int read;
+            while ((read = await stream.ReadAsync(chunk, ctx.RequestAborted)) > 0)
+            {
+                if (buffer.Length + read > 5 * 1024 * 1024)
+                {
+                    return Results.StatusCode(StatusCodes.Status502BadGateway);
+                }
+                buffer.Write(chunk, 0, read);
+            }
+
+            if (buffer.Length == 0)
+            {
+                return Results.NotFound();
+            }
+
+            return Results.File(buffer.ToArray(), mediaType);
+        }
+        catch (HttpRequestException)
+        {
+            return Results.NotFound();
+        }
+        catch (TaskCanceledException) when (!ctx.RequestAborted.IsCancellationRequested)
+        {
+            return Results.NotFound();
+        }
+    }
+
+    static bool HasPicture(AppUser profile) => IsUsablePictureUrl(profile.PictureUrl);
+
     static async Task<AppUser> EnsureUserProfileAsync(ClaimsPrincipal user, string ownerId, AppDbContext db)
     {
         var displayName = GetDisplayName(user);
@@ -547,55 +606,29 @@ internal class Program
             });
         }).RequireAuthorization();
 
-        app.MapGet("/user/picture", async (ClaimsPrincipal user, IHttpClientFactory httpClientFactory, HttpContext ctx) =>
+        app.MapGet("/user/picture", async (
+            ClaimsPrincipal user,
+            AppDbContext db,
+            IHttpClientFactory httpClientFactory,
+            HttpContext ctx,
+            string? ownerId) =>
         {
-            var picture = user.FindFirstValue("picture");
-            if (string.IsNullOrWhiteSpace(picture) ||
-                !Uri.TryCreate(picture, UriKind.Absolute, out var pictureUri) ||
-                (pictureUri.Scheme != Uri.UriSchemeHttp && pictureUri.Scheme != Uri.UriSchemeHttps))
+            var currentOwnerId = GetOwnerId(user);
+            string? picture;
+            if (string.IsNullOrWhiteSpace(ownerId) ||
+                string.Equals(ownerId, currentOwnerId, StringComparison.Ordinal))
             {
-                return Results.NotFound();
+                picture = user.FindFirstValue("picture");
+            }
+            else
+            {
+                var profile = await db.AppUsers
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(appUser => appUser.OwnerId == ownerId);
+                picture = profile?.PictureUrl;
             }
 
-            try
-            {
-                var client = httpClientFactory.CreateClient();
-                using var response = await client.GetAsync(
-                    pictureUri, HttpCompletionOption.ResponseHeadersRead, ctx.RequestAborted);
-                var mediaType = response.Content.Headers.ContentType?.MediaType;
-                if (mediaType is null || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Results.NotFound();
-                }
-
-                await using var stream = await response.Content.ReadAsStreamAsync(ctx.RequestAborted);
-                using var buffer = new MemoryStream();
-                var chunk = new byte[8192];
-                int read;
-                while ((read = await stream.ReadAsync(chunk, ctx.RequestAborted)) > 0)
-                {
-                    if (buffer.Length + read > 5 * 1024 * 1024)
-                    {
-                        return Results.StatusCode(StatusCodes.Status502BadGateway);
-                    }
-                    buffer.Write(chunk, 0, read);
-                }
-
-                if (buffer.Length == 0)
-                {
-                    return Results.NotFound();
-                }
-
-                return Results.File(buffer.ToArray(), mediaType);
-            }
-            catch (HttpRequestException)
-            {
-                return Results.NotFound();
-            }
-            catch (TaskCanceledException) when (!ctx.RequestAborted.IsCancellationRequested)
-            {
-                return Results.NotFound();
-            }
+            return await ProxyPictureAsync(picture, httpClientFactory, ctx);
         }).RequireAuthorization();
 
 
@@ -938,9 +971,9 @@ internal class Program
             var currentMonthKey = MonthKey(monthStart);
 
             var users = await GetKnownUsersAsync(db, ownerId);
-            var displayNames = users.ToDictionary(
+            var profiles = users.ToDictionary(
                 appUser => appUser.OwnerId,
-                appUser => appUser.DisplayName,
+                appUser => appUser,
                 StringComparer.Ordinal);
 
             var challenges = await db.Challenges
@@ -955,11 +988,10 @@ internal class Program
             foreach (var challenge in challenges)
             {
                 var opponentId = challenge.UserAId == ownerId ? challenge.UserBId : challenge.UserAId;
-                if (!displayNames.TryGetValue(opponentId, out var opponentName))
+                if (!profiles.TryGetValue(opponentId, out var opponentProfile))
                 {
-                    var opponentProfile = await GetOrCreateProfileAsync(db, opponentId);
-                    opponentName = opponentProfile.DisplayName;
-                    displayNames[opponentId] = opponentName;
+                    opponentProfile = await GetOrCreateProfileAsync(db, opponentId);
+                    profiles[opponentId] = opponentProfile;
                 }
 
                 var meStats = await ComputeMonthStatsAsync(db, ownerId, monthStart, monthEnd);
@@ -971,7 +1003,8 @@ internal class Program
                     Opponent = new
                     {
                         Id = opponentId,
-                        DisplayName = opponentName,
+                        DisplayName = opponentProfile.DisplayName,
+                        Picture = HasPicture(opponentProfile),
                     },
                     StartedMonth = challenge.StartMonth,
                     Month = currentMonthKey,
@@ -988,6 +1021,7 @@ internal class Program
                 {
                     Id = appUser.OwnerId,
                     DisplayName = appUser.DisplayName,
+                    Picture = HasPicture(appUser),
                 }).ToList(),
                 Challenges = challengeSummaries,
             });
@@ -1137,6 +1171,7 @@ internal class Program
                 {
                     Id = opponentId,
                     DisplayName = opponentProfile.DisplayName,
+                    Picture = HasPicture(opponentProfile),
                 },
                 StartedMonth = challenge.StartMonth,
                 CurrentMonth = currentMonthKey,

@@ -49,6 +49,34 @@
         return letters.toUpperCase() || "?";
     }
 
+    function pictureUrlFor(user, isSelf) {
+        if (!user || !user.picture) return null;
+        if (isSelf) return "user/picture";
+        if (!user.id) return null;
+        return `user/picture?ownerId=${encodeURIComponent(user.id)}`;
+    }
+
+    function avatarContent(name, pictureUrl) {
+        const initial = escapeHtml(initials(name));
+        if (!pictureUrl) return initial;
+        return `<span class="avatar-initial">${initial}</span><img class="avatar-photo" src="${escapeHtml(pictureUrl)}" alt="" loading="lazy" />`;
+    }
+
+    function avatarMarkup(name, pictureUrl, className) {
+        return `<span class="${className}" aria-hidden="true">${avatarContent(name, pictureUrl)}</span>`;
+    }
+
+    function wireAvatarImages(root) {
+        if (!root) return;
+        root.querySelectorAll("img.avatar-photo").forEach((img) => {
+            const showFallback = () => img.remove();
+            img.addEventListener("error", showFallback, { once: true });
+            if (img.complete && img.naturalWidth === 0) {
+                showFallback();
+            }
+        });
+    }
+
     function updateClock() {
         const now = new Date();
         const dateEl = $("current-date");
@@ -143,20 +171,35 @@
                         : "is-tie";
                 const stateLabel = winner === "me" ? "Avanti" : winner === "opponent" ? "Dietro" : "Parità";
                 const active = challenge.id === selectedChallengeId;
+                const opponentPicture = pictureUrlFor(challenge.opponent, false);
 
                 return `
-                    <button type="button" class="challenge-item ${active ? "is-active" : ""}"
-                        data-challenge-id="${challenge.id}" role="listitem"
-                        aria-current="${active ? "true" : "false"}">
-                        <span class="challenge-avatar" aria-hidden="true">${escapeHtml(initials(challenge.opponent.displayName))}</span>
-                        <span class="challenge-item-text">
-                            <span class="challenge-name">${escapeHtml(challenge.opponent.displayName)}</span>
-                            <span class="challenge-meta">Tu ${escapeHtml(formatDuration(challenge.me.minutes))} · ${escapeHtml(formatDuration(challenge.opponentStats.minutes))}</span>
-                        </span>
-                        <span class="challenge-state ${stateClass}">${stateLabel}</span>
-                    </button>`;
+                    <div class="challenge-row ${active ? "is-active" : ""}" role="listitem">
+                        <button type="button" class="challenge-item ${active ? "is-active" : ""}"
+                            data-challenge-id="${challenge.id}"
+                            aria-current="${active ? "true" : "false"}">
+                            ${avatarMarkup(challenge.opponent.displayName, opponentPicture, "challenge-avatar")}
+                            <span class="challenge-item-text">
+                                <span class="challenge-name">${escapeHtml(challenge.opponent.displayName)}</span>
+                                <span class="challenge-meta">Tu ${escapeHtml(formatDuration(challenge.me.minutes))} · ${escapeHtml(formatDuration(challenge.opponentStats.minutes))}</span>
+                            </span>
+                            <span class="challenge-state ${stateClass}">${stateLabel}</span>
+                        </button>
+                        <button type="button" class="abandon-challenge-btn challenge-abandon-btn"
+                            data-challenge-id="${challenge.id}"
+                            title="Abbandona la sfida con ${escapeHtml(challenge.opponent.displayName)}"
+                            aria-label="Abbandona la sfida con ${escapeHtml(challenge.opponent.displayName)}">
+                            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M18 6 6 18"></path>
+                                <path d="m6 6 12 12"></path>
+                            </svg>
+                        </button>
+                    </div>`;
             })
             .join("");
+        wireAvatarImages(list);
     }
 
     function metricRow(label, meValue, opponentValue, format) {
@@ -199,9 +242,13 @@
         const opponentName = detail.opponent.displayName;
         const myName = (currentUser && ((currentUser.fullName || "").trim() || (currentUser.userName || "").trim())) || "Tu";
 
-        $("me-avatar").textContent = initials(myName);
+        const meAvatar = $("me-avatar");
+        meAvatar.innerHTML = avatarContent(myName, pictureUrlFor(currentUser, true));
+        wireAvatarImages(meAvatar);
         $("me-name").textContent = "Tu";
-        $("opponent-avatar").textContent = initials(opponentName);
+        const opponentAvatar = $("opponent-avatar");
+        opponentAvatar.innerHTML = avatarContent(opponentName, pictureUrlFor(detail.opponent, false));
+        wireAvatarImages(opponentAvatar);
         $("opponent-name").textContent = opponentName;
         $("opponent-name").title = opponentName;
 
@@ -442,14 +489,16 @@
         list.innerHTML = filtered
             .map((user) => {
                 const alreadyChallenged = challengedIds.has(user.id);
+                const picture = pictureUrlFor(user, false);
                 return `
                     <button type="button" class="user-picker-item" data-user-id="${escapeHtml(user.id)}" role="listitem">
-                        <span class="challenge-avatar" aria-hidden="true">${escapeHtml(initials(user.displayName))}</span>
+                        ${avatarMarkup(user.displayName, picture, "challenge-avatar")}
                         <span class="user-picker-name">${escapeHtml(user.displayName)}</span>
                         <span class="user-picker-action">${alreadyChallenged ? "Apri" : "Sfida"}</span>
                     </button>`;
             })
             .join("");
+        wireAvatarImages(list);
     }
 
     function openChallengeModal() {
@@ -524,20 +573,21 @@
         }
     }
 
-    async function abandonChallenge() {
-        if (abandoningChallenge || !detail) return;
-        const opponentName = detail.opponent.displayName;
+    async function abandonChallenge(challengeId, opponentName) {
+        if (abandoningChallenge || !Number.isInteger(challengeId)) return;
         if (!window.confirm(`Abbandonare la sfida con ${opponentName}? La sfida in corso verrà chiusa.`)) {
             return;
         }
 
         abandoningChallenge = true;
-        const button = $("abandon-challenge-btn");
-        button.disabled = true;
+        const buttons = document.querySelectorAll(".challenge-abandon-btn");
+        buttons.forEach((button) => {
+            button.disabled = true;
+        });
 
         let abandoned = false;
         try {
-            const response = await fetch(`competition/challenges/${detail.id}/abandon`, {
+            const response = await fetch(`competition/challenges/${challengeId}/abandon`, {
                 method: "POST",
             });
             if (response.status === 401) {
@@ -556,17 +606,21 @@
             return;
         } finally {
             abandoningChallenge = false;
-            button.disabled = false;
+            buttons.forEach((button) => {
+                button.disabled = false;
+            });
         }
 
         if (!abandoned) return;
 
-        selectedChallengeId = null;
-        selectedMonth = null;
-        detail = null;
-        updateUrl();
+        if (selectedChallengeId === challengeId) {
+            selectedChallengeId = null;
+            selectedMonth = null;
+            detail = null;
+            updateUrl();
+            renderDetail();
+        }
         renderSidebar();
-        renderDetail();
 
         try {
             const data = await fetchOverview();
@@ -579,7 +633,6 @@
 
     function setupEvents() {
         $("new-challenge-btn").addEventListener("click", openChallengeModal);
-        $("abandon-challenge-btn").addEventListener("click", abandonChallenge);
         $("detail-empty-new").addEventListener("click", openChallengeModal);
         $("challenge-modal-close").addEventListener("click", closeChallengeModal);
         $("challenge-modal").addEventListener("click", (event) => {
@@ -597,6 +650,20 @@
         });
 
         $("challenge-list").addEventListener("click", (event) => {
+            const abandonButton = event.target.closest(".challenge-abandon-btn");
+            if (abandonButton) {
+                if (abandonButton.disabled) return;
+                const id = Number(abandonButton.dataset.challengeId);
+                if (!Number.isInteger(id)) return;
+                const challenges = overview && Array.isArray(overview.challenges) ? overview.challenges : [];
+                const challenge = challenges.find((item) => item.id === id);
+                const opponentName = challenge && challenge.opponent
+                    ? challenge.opponent.displayName
+                    : "questo utente";
+                abandonChallenge(id, opponentName);
+                return;
+            }
+
             const button = event.target.closest(".challenge-item");
             if (!button) return;
             const id = Number(button.dataset.challengeId);

@@ -156,6 +156,10 @@
     gap: 0.4rem;
 }
 
+.challenge-row {
+    position: relative;
+}
+
 .challenge-item {
     appearance: none;
     display: flex;
@@ -191,16 +195,28 @@
 
 .challenge-avatar,
 .duel-avatar {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--accent), #60a5fa);
     color: var(--accent-contrast);
     font-weight: 750;
     line-height: 1;
     box-shadow: var(--shadow-sm);
+}
+
+.challenge-avatar .avatar-photo,
+.duel-avatar .avatar-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .challenge-avatar {
@@ -277,12 +293,6 @@
     margin-bottom: 0;
 }
 
-.challenge-detail-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 0.55rem;
-}
-
 .abandon-challenge-btn {
     height: auto;
     padding: 0.42rem 0.7rem;
@@ -302,6 +312,40 @@
 .abandon-challenge-btn .icon {
     width: 0.95em;
     height: 0.95em;
+}
+
+.challenge-row .challenge-abandon-btn {
+    display: none;
+    position: absolute;
+    top: -0.4rem;
+    right: -0.35rem;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    z-index: 2;
+}
+
+.challenge-row .challenge-abandon-btn .icon {
+    width: 0.78rem;
+    height: 0.78rem;
+}
+
+@media (hover: hover) {
+    .challenge-row:hover .challenge-abandon-btn,
+    .challenge-row:has(.challenge-item:focus-visible) .challenge-abandon-btn,
+    .challenge-row:has(.challenge-abandon-btn:focus-visible) .challenge-abandon-btn {
+        display: inline-flex;
+    }
+}
+
+@media (hover: none) {
+    .challenge-row.is-active .challenge-abandon-btn {
+        display: inline-flex;
+    }
 }
 
 /* ---------- Duel header ---------- */
