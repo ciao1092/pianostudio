@@ -684,6 +684,31 @@
                     this.filterSlots();
                 },
 
+                addModalStartDate() {
+                    const now = new Date();
+                    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    const tomorrowStart = new Date(
+                        now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+                    let lastEnd = null;
+                    for (const slot of this.schedule) {
+                        if (slot.deleted) continue;
+                        const start = new Date(slot.startDateTime);
+                        const end = new Date(slot.endDateTime);
+                        if (isNaN(start) || isNaN(end)) continue;
+                        if (start >= todayStart && start < tomorrowStart &&
+                            (!lastEnd || end > lastEnd)) {
+                            lastEnd = end;
+                        }
+                    }
+                    if (lastEnd) return lastEnd;
+
+                    const fallback = new Date(now);
+                    fallback.setMinutes(0, 0, 0);
+                    fallback.setHours(Math.min(23, fallback.getHours() + 1));
+                    return fallback;
+                },
+
                 timelineKey() {
                     const hour = this.isToday() ? this.now.getHours() : "x";
                     const pastIds = this.isToday()

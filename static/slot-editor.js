@@ -378,9 +378,12 @@
                     // Keep the query string if history replacement is unavailable.
                 }
             },
+            addModalStartDate() {
+                return this.defaultStartDate();
+            },
             openAddModal() {
                 this.editingId = null;
-                this.prefillDraft(this.defaultStartDate(), 60);
+                this.prefillDraft(this.addModalStartDate(), 60);
                 this.openModal();
             },
             openEditModal(slot) {
