@@ -1569,16 +1569,20 @@
                 fsNext() {
                     const current = this.fsCurrent();
                     const threshold = current ? new Date(current.endDateTime) : this.now;
-                    return this.schedule.find((slot) =>
-                        new Date(slot.startDateTime) >= threshold) ?? null;
+                    return this.schedule.find((slot) => {
+                        const start = new Date(slot.startDateTime);
+                        return start >= threshold && this.sameLocalDay(start, this.now);
+                    }) ?? null;
                 },
 
                 fsAfter() {
                     const next = this.fsNext();
                     if (!next) return null;
                     const threshold = new Date(next.endDateTime);
-                    return this.schedule.find((slot) =>
-                        new Date(slot.startDateTime) >= threshold) ?? null;
+                    return this.schedule.find((slot) => {
+                        const start = new Date(slot.startDateTime);
+                        return start >= threshold && this.sameLocalDay(start, this.now);
+                    }) ?? null;
                 },
 
                 fsRemainingSeconds() {

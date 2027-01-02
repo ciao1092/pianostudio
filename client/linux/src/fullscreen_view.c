@@ -472,6 +472,16 @@ app_fullscreen_clock_refresh(App *app)
     g_date_time_unref(now);
 }
 
+static gboolean
+fs_slot_is_on_day(const Slot *slot, GDateTime *day)
+{
+    if (!slot || !slot->start || !day) return FALSE;
+    return g_date_time_get_year(slot->start) == g_date_time_get_year(day) &&
+           g_date_time_get_month(slot->start) == g_date_time_get_month(day) &&
+           g_date_time_get_day_of_month(slot->start) ==
+               g_date_time_get_day_of_month(day);
+}
+
 void
 app_fullscreen_refresh(App *app)
 {
@@ -481,7 +491,9 @@ app_fullscreen_refresh(App *app)
     gboolean loaded = app->slots != NULL;
     Slot *current = loaded ? slots_current(app->slots, now) : NULL;
     Slot *next = loaded ? slots_next(app->slots, now) : NULL;
+    if (next && !fs_slot_is_on_day(next, now)) next = NULL;
     Slot *after = (loaded && next) ? slots_next_after(app->slots, next) : NULL;
+    if (after && !fs_slot_is_on_day(after, now)) after = NULL;
 
     /* ---- current slot ---- */
     if (!current) {
